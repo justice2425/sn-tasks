@@ -14,7 +14,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3lDprTgk4YZqssnyRP2mypUhbssdfkBB5N8Ph2vvrRg='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Vrv7i0Ca2Ccxw4VgYZpXX+P7CzTvefhiswonOYhx7Lc='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Tasks</title>
@@ -70,7 +70,7 @@
   button.ghost { border-color: var(--border); }
   button.danger { color: var(--danger); }
   button.danger:hover { background: rgba(229,72,77,0.12); }
-  input[type=text], input[type=search], input[type=date], input[type=url], textarea, select {
+  input[type=text], input[type=search], input[type=date], input[type=time], input[type=url], textarea, select {
     background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
     padding: 6px 8px; outline: none; width: 100%;
   }
@@ -266,6 +266,8 @@
   .modal-head .grow { flex: 1; min-width: 0; }
   .modal-body { padding: 14px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; flex: 1 1 auto; }
   .modal-foot { display: flex; justify-content: space-between; padding: 12px 14px; border-top: 1px solid var(--border); align-items: center; gap: 8px; flex: 0 0 auto; flex-wrap: wrap; }
+  .m-foot-acts { display: inline-flex; gap: 8px; margin-left: auto; }   /* the two buttons stay together when the footer wraps */
+  .m-foot-acts button { min-height: 36px; white-space: nowrap; }
   .field { min-width: 0; }
   .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
   /* inputs must be able to shrink inside flex rows, or they overflow on mobile */
@@ -417,6 +419,7 @@
     .overlay .modal { max-width: 100%; width: 100%; border-radius: 0; height: 100vh; height: 100dvh; max-height: none; }
     .modal-head { position: sticky; top: 0; z-index: 3; background: var(--bg); }
     .modal-foot { position: sticky; bottom: 0; z-index: 3; background: var(--bg); padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+    .m-autosave { display: none; }   /* keeps the phone footer to one row, so more of the task shows */
     .modal-body { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
   }
   /* bigger, comfortable touch targets on finger-driven devices */
@@ -960,8 +963,11 @@
     </div>
     <div class="modal-foot">
       <span class="small" id="m_meta"></span>
-      <span class="small" style="color:var(--text-soft);">Changes save automatically</span>
-      <button class="primary" id="m_save">Done</button>
+      <span class="small m-autosave" style="color:var(--text-soft);">Changes save automatically</span>
+      <span class="m-foot-acts">
+        <button class="primary" id="m_complete" type="button">✓ Mark complete</button>
+        <button class="ghost" id="m_save" type="button">Close</button>
+      </span>
     </div>
   </div>
 </div>
@@ -4097,13 +4103,17 @@ const App = (function () {
   }
 
   /* =======================  MODAL  ======================= */
+  // The editor's two complete controls (the box by the title and the footer button) always show the same state.
+  function syncModalDone(t) {
+    const cb = $('#m_done'); cb.className = 'checkbox' + (t.done ? ' done' : ''); cb.setAttribute('aria-checked', t.done ? 'true' : 'false');
+    const b = $('#m_complete'); if (b) { b.textContent = t.done ? '↩ Mark not done' : '✓ Mark complete'; b.className = t.done ? 'ghost' : 'primary'; }
+  }
   function openModal(taskId) {
     editingId = taskId;
     const t = data.tasks[taskId];
     if (!t) return;
     $('#m_title').value = t.title;
-    $('#m_done').className = 'checkbox' + (t.done ? ' done' : '');
-    $('#m_done').setAttribute('aria-checked', t.done ? 'true' : 'false');
+    syncModalDone(t);
     $('#m_due').value = t.due || '';
     $('#m_dueTime').value = t.dueTime || '';
     $('#m_priority').value = String(t.priority);
@@ -4519,10 +4529,10 @@ const App = (function () {
     $('#overlay').addEventListener('mousedown', (e) => { if (e.target.id === 'overlay') closeModal(); });
     const toggleModalDone = () => {
       const t = data.tasks[editingId]; if (!t) return;
+      commitModal();   // save what's typed first (e.g. a new title): completing closes the editor without its usual save
       onComplete(t, () => {
         toggleDone(t);
-        $('#m_done').className = 'checkbox' + (t.done ? ' done' : '');
-        $('#m_done').setAttribute('aria-checked', t.done ? 'true' : 'false');
+        syncModalDone(t);
         // keep the List/Column dropdown in sync with any auto-move to Done,
         // otherwise closing the modal would move the task back.
         $('#m_column').value = columnOf(editingId) || $('#m_column').value;
@@ -4530,6 +4540,7 @@ const App = (function () {
       });
     };
     $('#m_done').onclick = toggleModalDone;
+    $('#m_complete').onclick = toggleModalDone;
     $('#m_done').onkeydown = (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleModalDone(); } };
     $('#m_title').onkeydown = (e) => { if (e.key === 'Enter') closeModal(); };
     ['m_due','m_dueTime','m_priority','m_notes','m_column'].forEach(idn => { const e=document.getElementById(idn); e.onchange = commitModal; });
