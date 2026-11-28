@@ -14,7 +14,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Vrv7i0Ca2Ccxw4VgYZpXX+P7CzTvefhiswonOYhx7Lc='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UhZllqTvMmkODNinywguomcCA3Yv9dk2NEDj1+B7/gc='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Tasks</title>
@@ -799,7 +799,7 @@
       <div class="checkbox" id="m_done" title="Toggle complete" role="checkbox" tabindex="0" aria-label="Toggle complete"></div>
       <input class="grow" id="m_title" type="text" placeholder="Task title" aria-label="Task title" />
       <button class="iconbtn" id="m_menu" title="More actions" aria-label="More task actions" aria-haspopup="true">⋯</button>
-      <button class="iconbtn" id="m_close" title="Close" aria-label="Close editor">✕</button>
+      <button class="iconbtn" id="m_close" title="Close (changes are saved)" aria-label="Close editor (changes are saved)">✕</button>
     </div>
     <div class="modal-body">
       <!-- primary fields (always visible) -->
@@ -965,8 +965,8 @@
       <span class="small" id="m_meta"></span>
       <span class="small m-autosave" style="color:var(--text-soft);">Changes save automatically</span>
       <span class="m-foot-acts">
-        <button class="primary" id="m_complete" type="button">✓ Mark complete</button>
-        <button class="ghost" id="m_save" type="button">Close</button>
+        <button class="ghost" id="m_complete" type="button">✓ Mark complete</button>
+        <button class="primary" id="m_save" type="button">Save</button>
       </span>
     </div>
   </div>
@@ -1221,6 +1221,8 @@ const App = (function () {
   let data = null;        // { schema, columns:[{id,name}], tasks:{id:task}, order:{colId:[taskId]}, tags:{name:color}, ui:{view} }
   let dirty = false;
   let editingId = null;   // task currently open in modal
+  let modalSnap = '';      // the open task as it was when the editor opened, so Save can confirm when something changed
+  const taskSig = (t) => JSON.stringify(t, (k, v) => k === 'data' ? undefined : v);   // leaves out attachment bytes (never edited in place)
   let standalone = false;
   let selectMode = false;            // bulk multi-select mode
   const selectedIds = new Set();     // ids selected in bulk mode (not persisted)
@@ -4106,12 +4108,13 @@ const App = (function () {
   // The editor's two complete controls (the box by the title and the footer button) always show the same state.
   function syncModalDone(t) {
     const cb = $('#m_done'); cb.className = 'checkbox' + (t.done ? ' done' : ''); cb.setAttribute('aria-checked', t.done ? 'true' : 'false');
-    const b = $('#m_complete'); if (b) { b.textContent = t.done ? '↩ Mark not done' : '✓ Mark complete'; b.className = t.done ? 'ghost' : 'primary'; }
+    const b = $('#m_complete'); if (b) b.textContent = t.done ? '↩ Mark not done' : '✓ Mark complete';
   }
   function openModal(taskId) {
     editingId = taskId;
     const t = data.tasks[taskId];
     if (!t) return;
+    modalSnap = taskSig(t);
     $('#m_title').value = t.title;
     syncModalDone(t);
     $('#m_due').value = t.due || '';
@@ -4524,7 +4527,11 @@ const App = (function () {
     $('#addTaskTop').onclick = openNewTask;
     // modal
     $('#m_close').onclick = closeModal;
-    $('#m_save').onclick = closeModal;
+    // Save: store the edits and close (every way out of the editor saves; this one also says so when something changed)
+    $('#m_save').onclick = () => {
+      const t = data.tasks[editingId]; closeModal();
+      if (t && data.tasks[t.id] === t && taskSig(t) !== modalSnap) toast('Saved: ' + (t.title || '(untitled)'));
+    };
     $('#m_moreToggle').onclick = () => setMore($('#m_more').hidden);
     $('#overlay').addEventListener('mousedown', (e) => { if (e.target.id === 'overlay') closeModal(); });
     const toggleModalDone = () => {
