@@ -14,7 +14,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wzNG78vUfrWCA9LmXiy5A+0rHHOlMyNa73c+G6yZcM0='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3lDprTgk4YZqssnyRP2mypUhbssdfkBB5N8Ph2vvrRg='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Tasks</title>
@@ -604,6 +604,7 @@
   .pj-log-item { padding: 10px 12px; border-top: 1px solid var(--border); background: var(--bg); }
   .pj-log-item:first-child { border-top: none; }
   .pj-log-item.is-editing { background: color-mix(in srgb, var(--accent) 7%, var(--bg)); }
+  .pj-log-item.is-editing .pj-log-act:not(.pj-log-del) { color: color-mix(in srgb, var(--accent) 80%, var(--fg)); }   /* readable on the tint */
   .pj-log-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
   .pj-log-kind { font-size: 11.5px; font-weight: 700; letter-spacing: .02em; padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; }
   .pj-log-kind.k-note { color: var(--text-soft); }
@@ -622,6 +623,38 @@
   .pj-log-follow-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .pj-log-follow-row input { flex: 1 1 220px; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); color: var(--fg); }
   .pj-log-follow-row button { min-height: 38px; }
+  /* Log links and files */
+  .pj-log-att { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .pj-log-att-wrap .pj-log-att { margin-top: 0; }
+  .pj-att { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; min-height: 32px; box-sizing: border-box; padding: 4px 10px;
+    border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel); color: var(--fg); font: inherit; font-size: 13px; line-height: 1.2; text-decoration: none; cursor: default; }
+  a.pj-att, button.pj-att { cursor: pointer; }
+  a.pj-att:hover, button.pj-att:hover { border-color: var(--accent); background: var(--panel); }
+  a.pj-att:focus-visible, button.pj-att:focus-visible, .pj-att-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .pj-att-ic { display: inline-flex; flex: 0 0 auto; color: var(--accent); font-size: 14px; }
+  .pj-att-ic svg { width: 15px; height: 15px; }
+  .pj-att-name { flex: 0 1 auto; min-width: 0; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pj-att-sub { flex: 0 1 auto; min-width: 0; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-soft); font-size: 12px; }
+  .pj-att-file .pj-att-sub { flex: 0 0 auto; }   /* a long file name shortens; its size stays readable */
+  .pj-att.blocked .pj-att-name { color: var(--text-soft); text-decoration: line-through; }
+  button.pj-att-x { flex: 0 0 auto; background: none; border: none; padding: 0; margin-right: -4px; min-width: 26px; min-height: 26px; font-size: 14px; line-height: 1; color: var(--text-soft); }
+  button.pj-att-x:hover { color: var(--danger); background: none; }
+  .pj-log-linkrow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .pj-log-linkrow[hidden] { display: none; }
+  .pj-log-linkrow input.pj-link-url, .pj-log-linkrow input.pj-link-label { width: auto; min-width: 0; font-size: 16px; padding: 7px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); color: var(--fg); }
+  .pj-log-linkrow input.pj-link-url { flex: 2 1 220px; }
+  .pj-log-linkrow input.pj-link-label { flex: 1 1 120px; }
+  .pj-log-linkbtns { display: inline-flex; gap: 8px; flex: 0 0 auto; }
+  .pj-log-linkrow button { min-height: 38px; }
+  .pj-log-msg { font-size: 12.5px; }
+  .pj-log-msg:empty { display: none; }
+  .pj-log-tools { display: inline-flex; gap: 6px; }
+  .pj-log-tools button { display: inline-flex; align-items: center; gap: 5px; min-height: 38px; }
+  .pj-log-tools svg { width: 15px; height: 15px; }
+  @media (pointer: coarse) {
+    .pj-att { min-height: 38px; }
+    button.pj-att-x { min-width: 34px; min-height: 34px; }
+  }
   .pj-log-follow-tip { font-size: 12px; }
   @media (max-width: 620px) {
     .pj-tabs { align-self: stretch; } .pj-tabs button { flex: 1 1 0; }
@@ -1256,6 +1289,9 @@ const App = (function () {
   }
   function isCleanB64(s) { return typeof s === 'string' && s.length > 0 && /^[A-Za-z0-9+/=\s]*$/.test(s); }
 
+  // Links on a task or a log entry: a label and a URL (only http, https and mailto ever become clickable; see safeUrl).
+  const cleanLinks = (v) => (Array.isArray(v) ? v : []).filter(obj).slice(0, LIMITS.links)
+    .map(l => ({ label: str(l.label, 500), url: str(l.url, LIMITS.url) })).filter(l => l.url);
   function validateFile(f) {
     if (!obj(f) || typeof f.data !== 'string' || (f.data !== '' && !isCleanB64(f.data))) return null;
     return {
@@ -1280,8 +1316,7 @@ const App = (function () {
       dueTime: (due && typeof t.dueTime === 'string' && TIME_RE.test(t.dueTime)) ? t.dueTime : null,
       priority: intIn(t.priority, 0, 3, 0),
       tags: strList(t.tags, LIMITS.tags, LIMITS.tag),
-      links: (Array.isArray(t.links) ? t.links : []).filter(obj).slice(0, LIMITS.links)
-               .map(l => ({ label: str(l.label, 500), url: str(l.url, LIMITS.url) })).filter(l => l.url),
+      links: cleanLinks(t.links),
       subtasks: (Array.isArray(t.subtasks) ? t.subtasks : []).filter(obj).slice(0, 1000)
                .map(s => ({ id: okId(s.id) ? s.id : null, title: str(s.title, LIMITS.title), due: dateOrNull(s.due), done: bool(s.done) })),
       done: bool(t.done), archived: bool(t.archived), hideFromList: bool(t.hideFromList),
@@ -1331,14 +1366,16 @@ const App = (function () {
       const pid = okId(pr.id) && !projects.some(x => x.id === pr.id) ? pr.id : id();
       if (typeof pr.id === 'string' && !projMap.has(pr.id)) projMap.set(pr.id, pid);
       let ps = dateOrNull(pr.start), pe = dateOrNull(pr.end); if (ps && pe && pe < ps) { const sw = ps; ps = pe; pe = sw; }
-      // the project's log: dated entries (note, call, meeting, email); ids re-keyed if missing or repeated, empty entries dropped
+      // the project's log: dated entries (note, call, meeting, email) with optional links and files; ids re-keyed if missing
+      // or repeated; entries with no text, links or files dropped
       const seenL = new Set();
       const log = (Array.isArray(pr.log) ? pr.log : []).filter(obj).slice(0, LIMITS.logEntries).map(x => {
         const lid = okId(x.id) && !seenL.has(x.id) ? x.id : id(); seenL.add(lid);
         const made = isoOrNull(x.createdAt);
         return { id: lid, kind: oneOf(x.kind, PJ_LOG_KEYS, 'note'), date: dateOrNull(x.date) || dateOrNull(String(made || '').slice(0, 10)) || todayStr(),
-          text: str(x.text, 20000), createdAt: made, editedAt: isoOrNull(x.editedAt) };
-      }).filter(x => x.text.trim());
+          text: str(x.text, 20000), createdAt: made, editedAt: isoOrNull(x.editedAt),
+          links: cleanLinks(x.links), files: (Array.isArray(x.files) ? x.files : []).slice(0, LIMITS.files).map(validateFile).filter(Boolean) };
+      }).filter(x => x.text.trim() || x.links.length || x.files.length);
       projects.push(Object.assign(extras(pr, ['id', 'name', 'color', 'status', 'start', 'end', 'notes', 'createdAt', 'log']), {
         id: pid, name: str(pr.name, 200).trim() || 'Project', color: hexOr(pr.color, '#2f6fed'),
         status: oneOf(pr.status, PJ_STATUS_KEYS, 'active'), start: ps, end: pe, notes: str(pr.notes, 20000), createdAt: isoOrNull(pr.createdAt), log }));
@@ -1556,7 +1593,12 @@ const App = (function () {
   /* ---- Note health: keep an eye on total size (attachments live in the note) ---- */
   const NOTE_WARN_BYTES = 2 * 1024 * 1024;   // heuristic: large notes can slow SN sync
   function noteBytes() { try { return new Blob([JSON.stringify(data)]).size; } catch (e) { return JSON.stringify(data).length; } }
-  function attachmentBytes() { let n = 0; Object.values(data.tasks).forEach(t => (t.files || []).forEach(f => { n += Math.floor(((f.data && f.data.length) || 0) * 3 / 4); })); return n; }
+  function attachmentBytes() {
+    let n = 0; const add = (f) => { n += Math.floor(((f.data && f.data.length) || 0) * 3 / 4); };
+    Object.values(data.tasks).forEach(t => (t.files || []).forEach(add));
+    (data.projects || []).forEach(pr => (pr.log || []).forEach(en => (en.files || []).forEach(add)));
+    return n;
+  }
   function humanBytes(b) { b = b || 0; return b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(0) + ' KB' : (b / 1048576).toFixed(1) + ' MB'; }
   function renderHealthBanner() {
     const old = $('#healthBanner'); if (old) old.remove();
@@ -1973,10 +2015,47 @@ const App = (function () {
     const c = data.columns.find(x => !isImportantColumn(x.id) && x.id !== data.settings.doneColumn);
     return c ? c.id : dft;
   }
-  function pjFollowTitle(en) {   // 'Follow up: ' + the entry's first line, cut at a word boundary
+  function pjFollowTitle(en) {   // 'Follow up: ' + the entry's first line (or its first file or link), cut at a word boundary
     let first = (en.text.split('\n').find(l => l.trim()) || '').trim();
+    if (!first) { const f = (en.files || [])[0], l = (en.links || [])[0]; first = f ? f.name : l ? (l.label || pjLinkHost(safeUrl(l.url)) || l.url) : ''; }
     if (first.length > 70) { first = first.slice(0, 70); const sp = first.lastIndexOf(' '); first = (sp > 40 ? first.slice(0, sp) : first) + '…'; }
-    return 'Follow up: ' + first;
+    return first ? 'Follow up: ' + first : 'Follow up';
+  }
+  // The site a link goes to, shown beside its label so a label can't hide where it leads ('' if it isn't a usable link).
+  function pjLinkHost(href) {
+    if (!href) return '';
+    try { const u = new URL(href); return u.protocol === 'mailto:' ? decodeURIComponent(u.pathname) : u.hostname.replace(/^www\./, ''); } catch (e) { return ''; }
+  }
+  /* A log entry's links and files as small chips. In an entry they open or download; in the composer (remove given)
+     they aren't clickable and carry a ✕ instead. All text goes in through textContent. */
+  function pjAttChips(links, files, remove) {
+    const w = el('div', 'pj-log-att');
+    const xBtn = (label, fn) => { const x = el('button', 'pj-att-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', label); x.onclick = fn; return x; };
+    links.forEach((l, i) => {
+      const href = safeUrl(l.url), host = pjLinkHost(href), live = !!(href && !remove);
+      const c = el(live ? 'a' : 'span', 'pj-att pj-att-link' + (href ? '' : ' blocked'));
+      if (live) { c.href = href; c.target = '_blank'; c.rel = 'noopener noreferrer'; }
+      c.title = href ? l.url : 'Only http, https and mailto links can be opened.';
+      c.appendChild(el('span', 'pj-att-ic', icon('link')));
+      const nm = el('span', 'pj-att-name'); nm.textContent = l.label || host || l.url; c.appendChild(nm);
+      const subText = !href ? 'blocked' : (l.label && host ? host : '');
+      if (subText) { const sb = el('span', 'pj-att-sub'); sb.textContent = subText; c.appendChild(sb); }
+      if (remove) c.appendChild(xBtn('Remove link ' + (l.label || l.url), () => remove('links', i)));
+      w.appendChild(c);
+    });
+    files.forEach((f, i) => {
+      const ok = isCleanB64(f.data), img = ok && INLINE_IMG.includes(f.type), name = f.name || 'file';
+      let c;
+      if (remove || !ok) c = el('span', 'pj-att pj-att-file');
+      else if (img) { c = el('button', 'pj-att pj-att-file'); c.type = 'button'; c.title = 'View'; c.onclick = () => openImageLightbox(f); }
+      else { c = el('a', 'pj-att pj-att-file'); c.href = fileDownloadUri(f); c.download = safeFileName(name); c.title = 'Download'; }
+      c.appendChild(el('span', 'pj-att-ic', img ? '🖼️' : '📄'));
+      const nm = el('span', 'pj-att-name'); nm.textContent = name; c.appendChild(nm);
+      const sz = el('span', 'pj-att-sub'); sz.textContent = humanSize(f.size); c.appendChild(sz);
+      if (remove) c.appendChild(xBtn('Remove file ' + name, () => remove('files', i)));
+      w.appendChild(c);
+    });
+    return w;
   }
   const pjLogKind = (k) => (PJ_LOG_KINDS.find(x => x.k === k) || PJ_LOG_KINDS[0]).l;
   const pjLogOrder = (a, b) => b.date.localeCompare(a.date) || String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
@@ -1992,8 +2071,9 @@ const App = (function () {
     const box = el('div', 'pj-log');
     const editing = pjLogEdit ? (pr.log || []).find(x => x.id === pjLogEdit) || null : null;
     if (!pjLogDraft || pjLogDraft.pid !== pr.id || pjLogDraft.editId !== (editing ? editing.id : null))
-      pjLogDraft = editing ? { pid: pr.id, editId: editing.id, kind: editing.kind, date: editing.date, text: editing.text }
-                           : { pid: pr.id, editId: null, kind: 'note', date: todayStr(), text: '' };
+      pjLogDraft = editing ? { pid: pr.id, editId: editing.id, kind: editing.kind, date: editing.date, text: editing.text,
+                               links: (editing.links || []).map(l => ({ label: l.label, url: l.url })), files: (editing.files || []).slice(), busy: 0, linkOpen: false, msg: '' }
+                           : { pid: pr.id, editId: null, kind: 'note', date: todayStr(), text: '', links: [], files: [], busy: 0, linkOpen: false, msg: '' };
     const dft = pjLogDraft;
     const comp = el('div', 'pj-log-comp' + (editing ? ' editing' : ''));
     if (editing) comp.appendChild(el('div', 'pj-log-editing', 'Editing an entry'));
@@ -2010,12 +2090,56 @@ const App = (function () {
     ta.placeholder = 'What happened? e.g. “Called the plumber: quote £800, can start Jan 6.”';
     ta.oninput = () => { dft.text = ta.value; };
     comp.appendChild(ta);
+    // links and files waiting to be saved with the entry
+    const attBox = el('div', 'pj-log-att-wrap'); comp.appendChild(attBox);
+    const drawAtt = () => { attBox.textContent = ''; if (dft.links.length || dft.files.length) attBox.appendChild(pjAttChips(dft.links, dft.files, (k, i) => { dft[k].splice(i, 1); drawAtt(); ta.focus(); })); };
+    drawAtt();
+    const linkRow = el('div', 'pj-log-linkrow'); linkRow.hidden = !dft.linkOpen;
+    const lu = el('input', 'pj-link-url'); lu.type = 'url'; lu.placeholder = 'https://…'; lu.autocomplete = 'off'; lu.setAttribute('aria-label', 'Link address');
+    const ll = el('input', 'pj-link-label'); ll.type = 'text'; ll.placeholder = 'Label (optional)'; ll.autocomplete = 'off'; ll.maxLength = 500; ll.setAttribute('aria-label', 'Link label (optional)');
+    const la = el('button', 'ghost', 'Add link'); la.type = 'button';
+    const lc = el('button', 'ghost', 'Cancel'); lc.type = 'button';
+    const lbtns = el('span', 'pj-log-linkbtns'); lbtns.appendChild(la); lbtns.appendChild(lc);   // the two buttons wrap together
+    linkRow.appendChild(lu); linkRow.appendChild(ll); linkRow.appendChild(lbtns); comp.appendChild(linkRow);
+    const msg = el('div', 'pj-muted pj-log-msg'); msg.setAttribute('role', 'status'); msg.setAttribute('aria-live', 'polite'); msg.textContent = dft.msg; comp.appendChild(msg);
+    const say = (m) => { dft.msg = m || ''; msg.textContent = dft.msg; };
+    // returns false (and says why) if the address can't be used; true when added, or when there was nothing to add
+    const addLink = () => {
+      let u = lu.value.trim(); if (!u) return true;
+      if (!/^https?:\/\//i.test(u) && !/^mailto:/i.test(u)) u = 'https://' + u;
+      // a usable address: no spaces, and a plain host name (browsers differ on what else they accept)
+      let okUrl = false;
+      if (!/\s/.test(u)) try { const p = new URL(u); okUrl = p.protocol === 'mailto:' ? p.pathname.length > 0 : /^(\[[0-9a-f:.]+\]|[a-z0-9.-]+)$/i.test(p.hostname) && p.hostname.length > 0; } catch (e) { okUrl = false; }
+      if (!okUrl || !safeUrl(u) || u.length > LIMITS.url) { say('That doesn’t look like a web address.'); lu.focus(); return false; }
+      if (dft.links.length >= LIMITS.links) { say('That’s the most links one entry can hold (' + LIMITS.links + ').'); return false; }
+      dft.links.push({ label: ll.value.trim().slice(0, 500), url: u });
+      lu.value = ''; ll.value = ''; dft.linkOpen = false; linkRow.hidden = true; say(''); drawAtt(); return true;
+    };
+    la.onclick = () => { if (addLink()) ta.focus(); };
+    lc.onclick = () => { lu.value = ''; ll.value = ''; dft.linkOpen = false; linkRow.hidden = true; say(''); ta.focus(); };
+    [lu, ll].forEach(inp => { inp.onkeydown = (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); if (addLink()) ta.focus(); }
+      else if (e.key === 'Escape') { e.preventDefault(); lc.onclick(); } }; });
+    const fin = el('input'); fin.type = 'file'; fin.multiple = true; fin.hidden = true; fin.setAttribute('aria-hidden', 'true'); fin.tabIndex = -1; comp.appendChild(fin);
+    fin.onchange = () => {
+      const files = fin.files; if (!files || !files.length) return;
+      dft.busy++; say('Processing…');
+      readAttachments(files, (f) => { if (dft.files.length >= LIMITS.files) return false; dft.files.push(f); return true; }, (note) => {
+        dft.busy--; dft.msg = note;
+        if (pjLogDraft !== dft) return;                       // the draft was saved or dropped meanwhile
+        if (attBox.isConnected) { drawAtt(); say(note); } else render();
+      });
+      fin.value = '';
+    };
     const acts = el('div', 'pj-log-acts');
     const save = el('button', 'primary', editing ? 'Save entry' : 'Add to log'); save.type = 'button';
     const commit = () => {
-      const txt = ta.value.replace(/\s+$/, ''); if (!txt.trim()) { ta.focus(); return; }
+      if (dft.busy) { say('Still reading your file — one moment.'); return; }
+      if (!linkRow.hidden && !addLink()) return;               // a typed but un-added link goes in too
+      const txt = ta.value.replace(/\s+$/, ''); if (!txt.trim() && !dft.links.length && !dft.files.length) { ta.focus(); return; }
       if (!Array.isArray(pr.log)) pr.log = [];
-      const vals = { kind: oneOf(dft.kind, PJ_LOG_KEYS, 'note'), date: dateOrNull(date.value) || todayStr(), text: txt.slice(0, 20000) };
+      const vals = { kind: oneOf(dft.kind, PJ_LOG_KEYS, 'note'), date: dateOrNull(date.value) || todayStr(), text: txt.slice(0, 20000),
+                     links: dft.links.slice(0, LIMITS.links), files: dft.files.slice(0, LIMITS.files) };
       if (editing) Object.assign(editing, vals, { editedAt: new Date().toISOString() });
       else {
         if (pr.log.length >= LIMITS.logEntries) { toast('This project’s log is full (' + LIMITS.logEntries + ' entries).'); return; }
@@ -2027,10 +2151,16 @@ const App = (function () {
     ta.onkeydown = (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); commit(); } };
     acts.appendChild(save);
     if (editing) { const cancel = el('button', 'ghost', 'Cancel'); cancel.type = 'button'; cancel.onclick = () => { pjLogEdit = null; pjLogDraft = null; render(); }; acts.appendChild(cancel); }
+    const tools = el('span', 'pj-log-tools');
+    const lb = el('button', 'ghost', icon('link') + '<span>Link</span>'); lb.type = 'button'; lb.setAttribute('aria-label', 'Add a link');
+    lb.onclick = () => { dft.linkOpen = true; linkRow.hidden = false; lu.focus(); };
+    const fb = el('button', 'ghost', '<span aria-hidden="true">📎</span><span>Attach</span>'); fb.type = 'button'; fb.setAttribute('aria-label', 'Attach a file');
+    fb.onclick = () => fin.click();
+    tools.appendChild(lb); tools.appendChild(fb); acts.appendChild(tools);
     if (!isPhone()) acts.appendChild(el('span', 'pj-muted pj-log-tip', 'Ctrl/⌘+Enter to add'));
     comp.appendChild(acts); box.appendChild(comp);
     const entries = (pr.log || []).slice().sort(pjLogOrder);
-    if (!entries.length) { box.appendChild(el('p', 'pj-muted pj-log-empty', 'No entries yet. Log calls, meetings, emails and decisions here, so the project’s history lives in one place.')); return box; }
+    if (!entries.length) { box.appendChild(el('p', 'pj-muted pj-log-empty', 'No entries yet. Log calls, meetings, emails and decisions here, with any links or files, so the project’s history lives in one place.')); return box; }
     const list = el('div', 'pj-log-list'); list.setAttribute('role', 'list');
     const followUps = new Map();   // entry id -> its follow-up tasks (one pass over the tasks)
     Object.values(data.tasks).forEach(t => { if (t.followUpOf && !t.archived) { if (!followUps.has(t.followUpOf)) followUps.set(t.followUpOf, []); followUps.get(t.followUpOf).push(t); } });
@@ -2057,7 +2187,8 @@ const App = (function () {
         const fi = document.querySelector('.pj-log-follow input'); if (fi) { fi.focus(); fi.setSelectionRange(fi.value.length, fi.value.length); } };
       const actsW = el('span', 'pj-log-actions'); actsW.appendChild(fb); actsW.appendChild(eb); actsW.appendChild(db);   // wrap together on narrow screens
       meta.appendChild(actsW); it.appendChild(meta);
-      const body = el('div', 'pj-log-body'); body.textContent = en.text; it.appendChild(body);
+      if (en.text) { const body = el('div', 'pj-log-body'); body.textContent = en.text; it.appendChild(body); }
+      if ((en.links && en.links.length) || (en.files && en.files.length)) it.appendChild(pjAttChips(en.links || [], en.files || []));
       const fus = followUps.get(en.id) || [];
       if (fus.length) {
         const fl = el('div', 'pj-log-fus'); fl.setAttribute('role', 'group'); fl.setAttribute('aria-label', 'Follow-up tasks');
@@ -2084,17 +2215,20 @@ const App = (function () {
           const raw = fi.value.trim(); if (!raw) { fi.focus(); return; }
           const pq = parseQuickAdd(raw), t = newTask(pq.title || raw, followUpColumnId());
           t.project = pq.project || pr.id; t.followUpOf = en.id;
+          // the entry's links come along (copies, so editing one leaves the other alone); unusable ones stay behind
+          t.links = (en.links || []).filter(l => safeUrl(l.url)).slice(0, LIMITS.links).map(l => ({ label: l.label, url: l.url }));
           t.due = pq.due; t.dueTime = pq.dueTime; t.priority = pq.priority; t.tags = pq.tags; t.recur = pq.recur || 'none'; pq.tags.forEach(ensureTagColor);
           // the notes keep a full date (not "Yesterday"), since they stay with the task
           const full = new Date(en.date + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
-          t.notes = 'Follow-up from the project log (' + pjLogKind(en.kind) + ', ' + full + '):\n\n' + en.text.slice(0, 4000);
+          t.notes = 'Follow-up from the project log (' + pjLogKind(en.kind) + ', ' + full + ')' + (en.text ? ':\n\n' + en.text.slice(0, 4000) : '');
           pjFollow = null; pjFollowDraft = ''; persist(); render();
           const ln = (data.columns.find(c => c.id === columnOf(t.id)) || {}).name || 'your list';
           toast('Follow-up added to ' + ln, 'Open', () => openModal(t.id));
         };
         add.onclick = commit; fi.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } else if (e.key === 'Escape') { e.preventDefault(); pjFollow = null; render(); } };
         const frow = el('div', 'pj-log-follow-row'); frow.appendChild(fi); frow.appendChild(add); frow.appendChild(cancel); fbox.appendChild(frow);
-        fbox.appendChild(el('div', 'pj-muted pj-log-follow-tip', 'Add “fri” or “tomorrow 3pm” for a due date, or “!high” for priority. It goes into this project.'));
+        const carry = (en.links || []).some(l => safeUrl(l.url));
+        fbox.appendChild(el('div', 'pj-muted pj-log-follow-tip', 'Add “fri” or “tomorrow 3pm” for a due date, or “!high” for priority. It goes into this project' + (carry ? ', with this entry’s links.' : '.')));
         it.appendChild(fbox);
       }
       list.appendChild(it);
@@ -4176,22 +4310,32 @@ const App = (function () {
     img.onerror = () => { URL.revokeObjectURL(url); cb({ ok: false, reason: 'Could not read this image (an unsupported format like HEIC?). Convert it to JPEG/PNG, or add it as a link.' }); };
     img.src = url;
   }
-  function attachFiles(t, fileList) {
+  /* Reads picked files into attachment records: images are compressed; other files must be 1 MB or less, and are
+     checked before reading, so a huge file can't stall the page. add(record) returns false if there's no room;
+     finish(note) runs once every file is handled, with '' when all of them went in. */
+  function readAttachments(fileList, add, finish) {
     const files = Array.from(fileList || []); if (!files.length) return;
-    const msg = $('#m_fileMsg'); let pending = files.length;
-    const done = (note) => { pending--; if (note) { if (msg) msg.textContent = note; } if (pending === 0) { persist(); renderModalFiles(t); render(); } };
+    let pending = files.length, note = '';
+    const tooBig = (name, size) => '“' + name + '” is ' + humanSize(size) + ' — over the 1 MB limit. Add it as a link instead.';
+    const one = () => { if (--pending === 0) finish(note); };
     files.forEach(file => {
       const isImg = (file.type || '').indexOf('image/') === 0 && file.type !== 'image/svg+xml';
+      if (!isImg && file.size > FILE_CAP) { note = tooBig(file.name, file.size); one(); return; }
       const store = (res) => {
-        if (!res.ok) { done(res.reason || 'Skipped a file.'); return; }
-        if (res.size > FILE_CAP && !isImg) { done('“' + file.name + '” is ' + humanSize(res.size) + ' — over the 1 MB limit. Add it as a link instead.'); return; }
-        t.files = t.files || [];
-        t.files.push({ id: id(), name: safeFileName(file.name), type: MIME_RE.test(res.type || '') ? res.type : 'application/octet-stream', size: res.size, data: res.data });
-        done(res.size > FILE_CAP ? null : '');
+        if (!res.ok) note = res.reason || 'Skipped a file.';
+        else if (res.size > FILE_CAP && !isImg) note = tooBig(file.name, res.size);
+        else if (add({ id: id(), name: safeFileName(file.name), type: MIME_RE.test(res.type || '') ? res.type : 'application/octet-stream', size: res.size, data: res.data }) === false)
+          note = 'That’s the most attachments one item can hold (' + LIMITS.files + ').';
+        one();
       };
       if (isImg) compressImage(file, store); else readAsB64(file, store);
     });
-    if (msg) msg.textContent = 'Processing…';
+  }
+  function attachFiles(t, fileList) {
+    if (!fileList || !fileList.length) return;
+    const msg = $('#m_fileMsg'); if (msg) msg.textContent = 'Processing…';
+    readAttachments(fileList, (f) => { t.files = t.files || []; if (t.files.length >= LIMITS.files) return false; t.files.push(f); return true; },
+      (note) => { if (msg) msg.textContent = note; persist(); renderModalFiles(t); render(); });
   }
   function openImageLightbox(f) {
     if (!INLINE_IMG.includes(f.type) || !isCleanB64(f.data)) return;
