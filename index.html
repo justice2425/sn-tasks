@@ -14,7 +14,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UhZllqTvMmkODNinywguomcCA3Yv9dk2NEDj1+B7/gc='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FzTpaKgGEQgzvOdCxT9rL+HFJ0h1Ml8/MRbARry5a2c='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Tasks</title>
@@ -717,6 +717,162 @@
   .badge.tag { color: var(--fg); }
   @media (hover: none) { .card-act { opacity: .8; } }   /* phones: no hover, so the star and pin stay clearly visible */
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* ---- Budget tab ---- */
+  #app.in-budget #addTaskTop, #app.in-budget #count, #app.in-budget #search, #app.in-budget #filterBtn, #app.in-budget #filterBar,
+  #app.in-budget #smartViews, #app.in-budget #quickBar, #app.in-budget #addTaskBtn, #app.in-budget #bulkBar { display: none !important; }
+  .bg { max-width: 980px; margin: 0 auto; padding: 4px 4px 64px; display: flex; flex-direction: column; gap: 14px; }
+  .bg-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .bg-head .pj-h { flex: 0 0 auto; margin-right: auto; }
+  .bg-month { display: inline-flex; align-items: center; gap: 4px; }
+  .bg-month .icononly { min-width: 36px; min-height: 36px; }
+  .bg-month-label { font-weight: 600; min-width: 9.5em; text-align: center; }
+  .bg-tabs { flex-wrap: wrap; }
+  .bg-body { display: flex; flex-direction: column; gap: 14px; }
+  .bg .linkbtn { background: none; border: none; padding: 0; color: color-mix(in srgb, var(--accent) 78%, var(--fg)); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; min-height: 0; }
+  .bg .danger-text { color: color-mix(in srgb, var(--danger) 78%, var(--fg)); }   /* readable on light and dark */
+  .bg select, .bg input[type=text], .bg input[type=search], .bg input[type=date], .bg textarea { width: auto; max-width: 100%; min-width: 0; font-size: 15px; }
+  .bg-sec { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--bg); }
+  .bg-h3 { margin: 0; font-size: 15px; font-weight: 650; }
+  .bg-sec > button, .bg-sec > .linkbtn { align-self: flex-start; }
+  .bg-h4 { margin: 8px 0 0; font-size: 13px; font-weight: 650; color: var(--text-soft); text-transform: uppercase; letter-spacing: .04em; }
+  .bg-hint, .bg-lead { margin: 0; font-size: 13px; }
+  .bg-note { padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--warning) 14%, var(--bg)); border: 1px solid color-mix(in srgb, var(--warning) 45%, var(--bg)); font-size: 14px; }
+  .bg-warn { color: color-mix(in srgb, var(--danger) 78%, var(--fg)); font-size: 13.5px; }
+  .bg-msg { font-size: 13.5px; min-height: 1em; }
+  .bg-msg:empty { display: none; }
+  /* overview */
+  .bg-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .bg-card { padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--bg); min-width: 0; }
+  .bg-card-l { font-size: 13px; color: var(--text-soft); font-weight: 600; }
+  .bg-card-v { font-size: 22px; font-weight: 700; margin-top: 2px; overflow-wrap: anywhere; }
+  .bg-card-s { font-size: 12.5px; color: var(--text-soft); margin-top: 2px; }
+  .bg-card.in .bg-card-v { color: color-mix(in srgb, var(--success) 70%, var(--fg)); }
+  .bg-card.out .bg-card-v { color: var(--fg); }
+  .bg-bars { display: flex; flex-direction: column; gap: 12px; }
+  .bg-bar-row { display: flex; flex-direction: column; gap: 5px; }
+  .bg-bar-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 14px; }
+  .bg-bar-name { font-weight: 600; }
+  .bg-bar-num { color: var(--text-soft); font-variant-numeric: tabular-nums; }
+  .bg-bar-row.over .bg-bar-num { color: color-mix(in srgb, var(--danger) 78%, var(--fg)); font-weight: 600; }
+  .bg-bar { height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--fg) 12%, var(--bg)); overflow: hidden; }
+  .bg-bar-fill { height: 100%; border-radius: 999px; background: var(--accent); }
+  .bg-bar-row.over .bg-bar-fill { background: var(--danger); }
+  .bg-tot { margin: 4px 0 0; font-size: 13px; }
+  .bg-acct-row, .bg-set-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--border); }
+  .bg-sec > .bg-acct-row:first-of-type, .bg-sec > .bg-set-row:first-of-type { border-top: none; }
+  .bg-acct-name, .bg-set-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+  .bg-acct-type, .bg-set-sub { font-size: 13px; margin-right: auto; }
+  .bg-acct-bal { font-variant-numeric: tabular-nums; font-weight: 600; margin-left: auto; }
+  .bg-acct-bal.neg { color: color-mix(in srgb, var(--danger) 78%, var(--fg)); }
+  /* amounts and chips */
+  .bg-amt { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; text-align: right; }
+  .bg-amt.in { color: color-mix(in srgb, var(--success) 70%, var(--fg)); }
+  .bg-amt.out { color: var(--fg); }
+  .bg-chip { display: inline-block; max-width: 100%; padding: 2px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    border: 1px solid var(--line-strong); background: var(--panel); color: var(--fg); }
+  .bg-chip.k-income { border-color: color-mix(in srgb, var(--success) 60%, var(--bg)); }
+  .bg-chip.k-transfer { color: var(--text-soft); }
+  .bg-chip.none { border-style: dashed; color: var(--text-soft); }
+  .bg-chip.pending::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--warning); margin-right: 5px; vertical-align: 1px; }
+  /* review */
+  .bg-rev-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .bg-rev-count { font-weight: 600; margin-right: auto; }
+  .bg-rev { display: flex; flex-direction: column; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; }
+  .bg-rev-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 12px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--border); background: var(--bg); }
+  .bg-rev-row:first-child { border-top: none; }
+  .bg-rev-info { min-width: 0; }
+  .bg-rev-l1 { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+  .bg-rev-date, .bg-tx-date { font-size: 13px; color: var(--text-soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bg-rev-desc { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+  .bg-rev-sub { font-size: 12.5px; margin-top: 2px; overflow-wrap: anywhere; }
+  .bg-rev-act { display: flex; align-items: center; gap: 8px; }
+  .bg-rev-act .bg-catsel { max-width: 220px; }
+  .bg-always { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .bg-always input { width: auto; margin: 0; accent-color: var(--accent); }
+  .bg-ok { min-width: 40px; min-height: 36px; font-size: 16px; padding: 4px 10px; }
+  .bg-more { align-self: center; }
+  /* transactions */
+  .bg-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .bg-filters .bg-q { flex: 1 1 180px; }
+  .bg-sum, .bg-none { margin: 0; font-size: 13.5px; }
+  .bg-tx { display: flex; flex-direction: column; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; }
+  .bg-tx-row { display: grid; grid-template-columns: 4.2em minmax(0, 1fr) auto auto; gap: 4px 12px; align-items: center; padding: 9px 12px; border-top: 1px solid var(--border); background: var(--bg); cursor: pointer; }
+  .bg-tx-row:first-child { border-top: none; }
+  .bg-tx-row:hover, .bg-tx-row.open { background: color-mix(in srgb, var(--accent) 6%, var(--bg)); }
+  .bg-tx-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .bg-tx-mid { min-width: 0; }
+  .bg-tx-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bg-tx-sub { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bg-tx-row .bg-chip { max-width: 230px; }
+  .bg-tx-ed { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--accent) 4%, var(--bg)); }
+  .bg-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .bg-field-l { font-size: 12.5px; font-weight: 600; color: var(--text-soft); }
+  .bg-tx-ed input, .bg-tx-ed select, .bg-tx-ed textarea { width: 100%; }
+  .bg-raw { font-size: 12.5px; overflow-wrap: anywhere; }
+  .bg-ed-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .bg-ed-acts button, .bg-add button, .bg-form button, .bg-cat-add button, .bg-imp-hist button { min-height: 36px; }
+  .bg-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--bg); }
+  .bg-add input[type=text]:not([inputmode]) { flex: 1 1 200px; }
+  .bg-add input[inputmode] { width: 7.5em; }
+  .bg-add .bg-msg { flex-basis: 100%; }
+  /* import */
+  .bg-imp { display: flex; flex-direction: column; gap: 12px; }
+  .bg-imp-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .bg-drop { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 26px 16px; border: 2px dashed var(--line-strong); border-radius: 12px; background: var(--bg); }
+  .bg-drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--bg)); }
+  .bg-drop-t { font-weight: 650; font-size: 16px; }
+  .bg-drop .primary { min-height: 40px; padding: 8px 18px; }
+  .bg-imp-file { font-weight: 650; overflow-wrap: anywhere; }
+  .bg-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .bg-map select { width: 100%; }
+  .bg-check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+  .bg-check input { width: auto; margin: 0; }
+  .bg-imp-sum { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+  .bg-pv { display: flex; flex-direction: column; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; }
+  .bg-pv-row { display: grid; grid-template-columns: 4.2em minmax(0, 1fr) auto; gap: 10px; padding: 7px 12px; border-top: 1px solid var(--border); font-size: 14px; }
+  .bg-pv-row:first-child { border-top: none; }
+  .bg-pv-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bg-imp-hist { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--border); font-size: 14px; }
+  .bg-imp-name { font-weight: 600; overflow-wrap: anywhere; }
+  .bg-imp-hist button { margin-left: auto; }
+  /* setup */
+  .bg-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; }
+  .bg-form input[type=text] { flex: 1 1 180px; }
+  .bg-form-hint { flex-basis: 100%; font-size: 12.5px; }
+  .bg-form .bg-msg { flex-basis: 100%; }
+  .bg-cat-row, .bg-cat-add { display: flex; gap: 8px; align-items: center; }
+  .bg .bg-cat-row input[type=text] { flex: 1 1 0; min-width: 0; }
+  .bg .bg-cat-row input.bg-lim { width: 8.5em; flex: 0 0 auto; text-align: right; }
+  .bg-cat-add input[type=text] { flex: 1 1 auto; }
+  .bg-cat-add select { flex: 0 1 220px; }
+  .bg-del { min-width: 36px; min-height: 36px; border: 1px solid var(--line-strong); border-radius: 6px; color: var(--text-soft); }
+  .bg-set-row select { margin-left: auto; }
+  .bg-set-row > button { flex: 0 0 auto; }
+  @media (max-width: 620px) {
+    .bg { padding-bottom: 32px; }
+    .bg-head { gap: 6px; }
+    .bg-month { width: 100%; justify-content: space-between; }
+    .bg-month-label { flex: 1 1 auto; min-width: 0; }
+    .bg-tabs { align-self: stretch; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }   /* one row; scrolls on the narrowest phones */
+    .bg-tabs::-webkit-scrollbar { display: none; }
+    .bg-tabs button { flex: 1 0 auto; padding: 6px 5px; font-size: 14px; }
+    .bg .bg-cat-row input.bg-lim { width: 6.5em; }
+    .bg-cards { grid-template-columns: 1fr 1fr; }
+    .bg-cards .bg-card:last-child { grid-column: 1 / -1; }
+    .bg-card-v { font-size: 19px; }
+    .bg-rev-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .bg-rev-act { grid-column: 1 / -1; }
+    .bg-rev-act .bg-catsel { flex: 1 1 auto; max-width: none; }
+    .bg-tx-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .bg-tx-row .bg-tx-date { grid-column: 2; grid-row: 2; justify-self: end; }
+    .bg-tx-row .bg-chip { grid-column: 1; grid-row: 2; justify-self: start; max-width: 100%; }
+    .bg-tx-row .bg-amt { grid-column: 2; grid-row: 1; }
+    .bg-filters select { flex: 1 1 40%; }
+    .bg-cat-add { flex-wrap: wrap; }
+    .bg-cat-add select { flex: 1 1 100%; }
+    .bg-pv-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .bg-pv-row .bg-tx-date { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -1268,7 +1424,7 @@ const App = (function () {
   const MIME_RE = /^[\w.+-]{1,64}\/[\w.+-]{1,128}$/;
   const RECURS = ['none', 'daily', 'weekdays', 'weekly', 'monthly'];
   const SORTS = ['manual', 'due', 'priority', 'created', 'alpha'];
-  const VIEW_KEYS = ['list', 'kanban', 'projects', 'agenda', 'calendar', 'matrix', 'focus', 'plan'];
+  const VIEW_KEYS = ['list', 'kanban', 'projects', 'agenda', 'calendar', 'matrix', 'focus', 'plan', 'budget'];
   // Limits exist to keep hostile data from stalling the UI. They are far above real use, and
   // free text (task notes) is never truncated, so validation can't silently lose a user's data.
   const LIMITS = { tasks: 1000000, columns: 1000, projects: 1000, logEntries: 5000, tags: 500, links: 1000, files: 500, templates: 10000, tplTasks: 100000, title: Infinity, notes: Infinity, name: 10000, tag: 10000, url: 8000, winsPerDay: 10000, depth: 64 };
@@ -1289,6 +1445,399 @@ const App = (function () {
   const intIn = (v, lo, hi, dflt) => { const n = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() ? Number(v) : NaN); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : dflt; };
   const hexOr = (v, dflt) => (typeof v === 'string' && HEX_RE.test(v)) ? v.toLowerCase() : dflt;
   const oneOf = (v, list, dflt) => list.includes(v) ? v : dflt;
+  /* ======================= Budget =======================
+     Money is kept in whole cents (integers), so sums never drift; inflows are positive, outflows negative.
+     Statements are read here, in the plugin, and only the transactions are kept (inside this encrypted note).
+     The note is untrusted input like everything else: validateBudget() rebuilds it field by field. */
+  const BG_ACCT_TYPES = [['checking', 'Checking'], ['savings', 'Savings'], ['credit', 'Credit card'], ['cash', 'Cash'], ['other', 'Other']];
+  const BG_ACCT_KEYS = BG_ACCT_TYPES.map(x => x[0]);
+  const BG_KINDS = ['expense', 'income', 'transfer'];
+  const BG_SRC = ['rule', 'learned', 'keyword', 'transfer', 'bank', 'manual'];
+  const BG_LIM = { accounts: 50, cats: 200, txns: 100000, rules: 2000, learned: 5000, imports: 2000, fileBytes: 10 * 1024 * 1024, importRows: 20000 };
+  const MAX_CENTS = 1e11;   // one billion in money: anything bigger is treated as bad data
+  const BG_CURRENCIES = ['USD', 'CAD', 'EUR', 'GBP', 'AUD', 'NZD', 'CHF', 'JPY', 'INR', 'MXN', 'SEK', 'NOK', 'DKK', 'ZAR', 'SGD', 'HKD', 'BRL'];
+  // Starter categories: [key, name, kind]. The key lets built-in keywords find a category even after it's renamed.
+  const BG_DEFAULT_CATS = [
+    ['paycheck', 'Paycheck', 'income'], ['business', 'Business income', 'income'], ['interest', 'Interest & dividends', 'income'],
+    ['refund', 'Refunds', 'income'], ['otherinc', 'Other income', 'income'],
+    ['housing', 'Rent / mortgage', 'expense'], ['utilities', 'Utilities', 'expense'], ['phone', 'Phone & internet', 'expense'],
+    ['groceries', 'Groceries', 'expense'], ['dining', 'Dining out', 'expense'], ['transport', 'Transport & fuel', 'expense'],
+    ['health', 'Health & pharmacy', 'expense'], ['insurance', 'Insurance', 'expense'], ['shopping', 'Shopping', 'expense'],
+    ['subs', 'Subscriptions', 'expense'], ['fun', 'Entertainment', 'expense'], ['travel', 'Travel', 'expense'],
+    ['gifts', 'Gifts & donations', 'expense'], ['fees', 'Fees & interest', 'expense'], ['taxes', 'Taxes', 'expense'],
+    ['bizexp', 'Business expenses', 'expense'], ['otherexp', 'Other spending', 'expense'],
+    ['transfer', 'Transfers & card payments', 'transfer']
+  ];
+  const BG_KEYS = BG_DEFAULT_CATS.map(c => c[0]);
+  // Built-in keywords (matched at the start of a word in the bank's description; the longest match wins).
+  const BG_KEYWORDS = {
+    paycheck: ['payroll', 'direct dep', 'dir dep', 'salary', 'paycheck', 'adp ', 'gusto', 'paychex'],
+    interest: ['interest paid', 'interest earned', 'int earned', 'dividend'],
+    refund: ['refund', 'reversal', 'return credit'],
+    housing: ['rent ', 'rent payment', 'mortgage', 'hoa ', 'property mgmt', 'apartments'],
+    utilities: ['electric', 'pg&e', 'pge ', 'edison', 'water ', 'sewer', 'utility', 'utilities', 'waste ', 'energy'],
+    phone: ['verizon', 'at&t', 't-mobile', 'tmobile', 'comcast', 'xfinity', 'spectrum', 'internet', 'wireless', 'cox comm'],
+    groceries: ['safeway', 'kroger', 'trader joe', 'whole foods', 'wholefds', 'aldi', 'publix', 'grocery', 'groceries', 'sprouts', 'wegmans',
+                'h-e-b', 'heb ', 'costco', 'food lion', 'albertsons', 'vons', 'ralphs', 'meijer', 'supermarket'],
+    dining: ['restaurant', 'cafe', 'coffee', 'starbucks', 'mcdonald', 'chipotle', 'doordash', 'uber eats', 'ubereats', 'grubhub', 'pizza',
+             'burger', 'taco', 'sushi', 'bakery', 'grill', 'dunkin', 'panera', 'subway'],
+    transport: ['uber ', 'uber trip', 'lyft', 'shell', 'chevron', 'exxon', 'mobil ', 'arco', 'valero', 'fuel', 'gas station', 'parking',
+                'transit', 'metro ', 'toll', 'clipper', 'fastrak'],
+    health: ['pharmacy', 'cvs', 'walgreens', 'rite aid', 'medical', 'dental', 'doctor', 'clinic', 'hospital', 'optometr', 'kaiser'],
+    insurance: ['insurance', 'geico', 'state farm', 'allstate', 'progressive', 'lemonade'],
+    shopping: ['amazon', 'amzn', 'target', 'walmart', 'best buy', 'ikea', 'etsy', 'ebay', 'home depot', 'lowe\'s', 'lowes', 'macy', 'nordstrom',
+               'tj maxx', 'marshalls'],
+    subs: ['netflix', 'spotify', 'hulu', 'disney+', 'disney plus', 'youtube premium', 'apple.com/bill', 'icloud', 'google storage', 'patreon',
+           'subscription', 'nytimes', 'audible', 'hbo max'],
+    fun: ['cinema', 'theater', 'theatre', 'amc ', 'ticketmaster', 'steam', 'playstation', 'xbox', 'nintendo', 'museum', 'concert'],
+    travel: ['airline', 'airlines', 'delta air', 'united air', 'southwest', 'american air', 'jetblue', 'alaska air', 'hotel', 'marriott', 'hilton',
+             'airbnb', 'expedia', 'booking.com', 'hertz', 'avis ', 'enterprise rent'],
+    gifts: ['donation', 'charity', 'gofundme', 'red cross'],
+    fees: ['fee ', 'fees', 'service charge', 'interest charge', 'finance charge', 'overdraft', 'late charge', 'annual membership'],
+    taxes: ['irs ', 'irs usataxpymt', 'treas tax', 'franchise tax', 'state tax', 'dept of revenue', 'tax payment', 'eftps'],
+    transfer: ['transfer', 'xfer', 'payment thank you', 'payment - thank', 'autopay', 'auto pay', 'online payment', 'card payment', 'credit card payment',
+               'epay', 'mobile pmt']
+  };
+  const BG_KW_FLAT = Object.keys(BG_KEYWORDS).flatMap(k => BG_KEYWORDS[k].map(w => [w, k])).sort((a, b) => b[0].length - a[0].length);
+  // A bank's own category column (Chase, Amex and others export one), mapped to starter keys. First match wins.
+  const BG_BANK_CATS = [
+    [/grocer|supermarket/i, 'groceries'], [/restaurant|food|dining|drink|coffee/i, 'dining'],
+    [/fuel|gasoline|\bgas\b|automotive|transport|parking|toll|rideshare|taxi/i, 'transport'], [/airline|travel|lodging|hotel|car rental/i, 'travel'],
+    [/utilit|bills/i, 'utilities'], [/health|medical|pharmac|wellness/i, 'health'], [/entertain|recreation/i, 'fun'],
+    [/fee|adjustment|interest charge/i, 'fees'], [/gift|donation|charit/i, 'gifts'], [/insurance/i, 'insurance'],
+    [/payment|transfer/i, 'transfer'], [/shopping|merchandise|retail|electronics/i, 'shopping']
+  ];
+  const bgId = () => id() + id();   // 16 hex characters: transaction lists get long, so ids need more room than task ids
+  const cents = (v, dflt) => (typeof v === 'number' && Number.isSafeInteger(v) && Math.abs(v) <= MAX_CENTS) ? v : dflt;
+
+  function bgCsvMap(m) {
+    if (!obj(m)) return null;
+    const col = (v) => intIn(v, -1, 99, -1);
+    return { sig: str(m.sig, 500), date: col(m.date), desc: col(m.desc), amount: col(m.amount), debit: col(m.debit), credit: col(m.credit),
+             cat: col(m.cat), dates: oneOf(m.dates, ['mdy', 'dmy', 'ymd'], 'mdy'), flip: bool(m.flip) };
+  }
+  function bgCurrencyOk(c) {
+    if (typeof c !== 'string' || !/^[A-Z]{3}$/.test(c)) return false;
+    try { new Intl.NumberFormat('en', { style: 'currency', currency: c }); return true; } catch (e) { return false; }
+  }
+  function validateBudget(b) {
+    if (!obj(b)) return undefined;   // no budget yet: the key stays out of the note until it's set up
+    const acctMap = new Map(), accounts = [];
+    (Array.isArray(b.accounts) ? b.accounts : []).filter(obj).slice(0, BG_LIM.accounts).forEach(a => {
+      const aid = okId(a.id) && !accounts.some(x => x.id === a.id) ? a.id : bgId();
+      if (typeof a.id === 'string' && !acctMap.has(a.id)) acctMap.set(a.id, aid);
+      const op = cents(a.opening, null);
+      accounts.push({ id: aid, name: str(a.name, 100).trim() || 'Account', type: oneOf(a.type, BG_ACCT_KEYS, 'checking'),
+        opening: op, openingDate: op === null ? null : dateOrNull(a.openingDate), csvMap: bgCsvMap(a.csvMap) });
+    });
+    const mapAcct = (v) => (typeof v === 'string' && acctMap.has(v)) ? acctMap.get(v) : null;
+    const catMap = new Map(), cats = [], usedKeys = new Set();
+    (Array.isArray(b.cats) ? b.cats : []).filter(obj).slice(0, BG_LIM.cats).forEach(c => {
+      const cid = okId(c.id) && !cats.some(x => x.id === c.id) ? c.id : bgId();
+      if (typeof c.id === 'string' && !catMap.has(c.id)) catMap.set(c.id, cid);
+      const kind = oneOf(c.kind, BG_KINDS, 'expense'), lim = cents(c.limit, null);
+      let key = oneOf(c.key, BG_KEYS, null); if (key && usedKeys.has(key)) key = null; if (key) usedKeys.add(key);
+      cats.push({ id: cid, name: str(c.name, 60).trim() || 'Category', kind, key,
+        limit: kind === 'expense' && lim !== null && lim > 0 ? lim : null });
+    });
+    const mapCat = (v) => (typeof v === 'string' && catMap.has(v)) ? catMap.get(v) : null;
+    const txns = [], txIds = new Set();
+    (Array.isArray(b.txns) ? b.txns : []).filter(obj).slice(0, BG_LIM.txns).forEach(t => {
+      const acct = mapAcct(t.acct), date = dateOrNull(t.date), amt = cents(t.amt, null);
+      if (!acct || !date || amt === null) return;   // a transaction needs an account, a real date and an amount
+      const tid = okId(t.id) && !txIds.has(t.id) ? t.id : bgId(); txIds.add(tid);
+      const cat = mapCat(t.cat);
+      txns.push({ id: tid, acct, date, amt, desc: str(t.desc, 300), payee: str(t.payee, 100), cat, ok: bool(t.ok) && !!cat,
+        src: cat ? oneOf(t.src, BG_SRC, null) : null, note: str(t.note, 2000), fitid: str(t.fitid, 100),
+        imp: okId(t.imp) ? t.imp : null, xfer: okId(t.xfer) ? t.xfer : null });
+    });
+    const byId = new Map(txns.map(t => [t.id, t]));
+    txns.forEach(t => { const o = t.xfer && byId.get(t.xfer); if (!o || o === t || o.xfer !== t.id) t.xfer = null; });   // transfer pairs point at each other
+    const rules = [];
+    (Array.isArray(b.rules) ? b.rules : []).filter(obj).slice(0, BG_LIM.rules).forEach(r => {
+      const text = bgNorm(str(r.text, 100)), cat = mapCat(r.cat);
+      if (text && cat && !rules.some(x => x.text === text)) rules.push({ id: okId(r.id) ? r.id : bgId(), text, cat });
+    });
+    const learned = [], lseen = new Set();
+    (Array.isArray(b.learned) ? b.learned : []).slice(0, BG_LIM.learned).forEach(x => {
+      if (!Array.isArray(x)) return;
+      const k = str(x[0], 60), cat = mapCat(x[1]), n = intIn(x[2], 1, 1e6, 1);
+      if (k && cat && !lseen.has(k + '\u0000' + cat)) { lseen.add(k + '\u0000' + cat); learned.push([k, cat, n]); }
+    });
+    const imports = [];
+    (Array.isArray(b.imports) ? b.imports : []).filter(obj).slice(-BG_LIM.imports).forEach(m => {
+      const acct = mapAcct(m.acct); if (!acct || !okId(m.id)) return;
+      imports.push({ id: m.id, acct, name: str(m.name, 200), at: isoOrNull(m.at), added: intIn(m.added, 0, BG_LIM.txns, 0), skipped: intIn(m.skipped, 0, BG_LIM.importRows, 0) });
+    });
+    const st = obj(b.settings) ? b.settings : {};
+    return { accounts, cats, txns, rules, learned, imports, settings: { currency: bgCurrencyOk(st.currency) ? st.currency : 'USD' } };
+  }
+  function bgDefault() {
+    return validateBudget({ cats: BG_DEFAULT_CATS.map(([key, name, kind]) => ({ id: bgId(), key, name, kind })), settings: { currency: 'USD' } });
+  }
+
+  /* ---- money and dates ---- */
+  let bgFmtCache = null;
+  function bgFmt() {
+    const cur = (data.budget && data.budget.settings.currency) || 'USD';
+    if (!bgFmtCache || bgFmtCache.cur !== cur) {
+      let f; try { f = new Intl.NumberFormat(undefined, { style: 'currency', currency: cur }); } catch (e) { f = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }); }
+      bgFmtCache = { cur, f };
+    }
+    return bgFmtCache.f;
+  }
+  const money = (c) => bgFmt().format(Math.abs(c) / 100);                        // without a sign
+  const moneySigned = (c) => (c < 0 ? '−' : c > 0 ? '+' : '') + money(c);
+  // Reads "1,234.56", "$1,234.56", "(12.34)", "-12.34", "12.34-", "1.234,56", "12.34 CR/DR" into cents; null if it isn't money.
+  function parseMoney(v) {
+    let s = String(v == null ? '' : v).trim(); if (!s || s.length > 40) return null;
+    let neg = false;
+    if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
+    if (/\bDR$/i.test(s)) { neg = true; s = s.replace(/\s*DR$/i, ''); } else s = s.replace(/\s*CR$/i, '');
+    s = s.replace(/[\s $€£¥₹]|[A-Z]{3}$|^[A-Z]{3}/gi, '');
+    if (/^[-−–]/.test(s)) { neg = !neg; s = s.slice(1); }
+    if (/[-−–]$/.test(s)) { neg = !neg; s = s.slice(0, -1); }
+    if (/^\+/.test(s)) s = s.slice(1);
+    if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s) || /^\d+,\d{1,2}$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');   // 1.234,56
+    else s = s.replace(/,/g, '');
+    if (!/^\d*\.?\d+$|^\d+\.$/.test(s)) return null;
+    const c = Math.round(parseFloat(s) * 100);
+    if (!Number.isFinite(c) || Math.abs(c) > MAX_CENTS) return null;
+    return neg ? -c : c;
+  }
+  const BG_MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  // Reads a statement date in the given order (mdy, dmy or ymd); returns YYYY-MM-DD or null.
+  function parseBankDate(v, order) {
+    let s = String(v == null ? '' : v).trim().toLowerCase(); if (!s || s.length > 40) return null;
+    s = s.replace(/[t\s]\d{1,2}:\d{2}.*$/, '').trim();                       // drop a time part
+    const mk = (y, m, d) => { if (y < 100) y += y >= 70 ? 1900 : 2000; const iso = y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); return realDate(iso) ? iso : null; };
+    let m;
+    if ((m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/))) return mk(+m[1], +m[2], +m[3]);
+    if ((m = s.match(/^(\d{4})(\d{2})(\d{2})$/))) return mk(+m[1], +m[2], +m[3]);
+    if ((m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2}|\d{4})$/))) return order === 'dmy' ? mk(+m[3], +m[2], +m[1]) : mk(+m[3], +m[1], +m[2]);
+    if ((m = s.match(/^([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{2}|\d{4})$/))) { const mo = BG_MONTHS.indexOf(m[1]); return mo < 0 ? null : mk(+m[3], mo + 1, +m[2]); }
+    if ((m = s.match(/^(\d{1,2})[-\s]([a-z]{3})[a-z]*\.?[-\s,]+(\d{2}|\d{4})$/))) { const mo = BG_MONTHS.indexOf(m[2]); return mo < 0 ? null : mk(+m[3], mo + 1, +m[1]); }
+    return null;
+  }
+  const bgMonthOf = (iso) => iso.slice(0, 7);
+  const bgThisMonth = () => todayStr().slice(0, 7);
+  function bgShiftMonth(mk, n) { let [y, m] = mk.split('-').map(Number); m += n; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; } return y + '-' + String(m).padStart(2, '0'); }
+  const bgMonthLabel = (mk) => { const [y, m] = mk.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }); };
+  const bgDayLabel = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const bgDayDiff = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 86400000);
+
+  /* ---- auto-categorizing (all on this device: your rules, what it learned from you, then built-in hints) ---- */
+  function bgNorm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9&+.'\/ -]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  const BG_NOISE = new Set(['pos', 'debit', 'credit', 'card', 'purchase', 'recurring', 'ach', 'online', 'mobile', 'checkcard', 'visa', 'mastercard',
+    'withdrawal', 'deposit', 'pmt', 'payment', 'sq', 'tst', 'sp', 'pp', 'paypal', 'the', 'inc', 'llc', 'co', 'www', 'com', 'ppd', 'web', 'id',
+    'preauthorized', 'authorized', 'transaction', 'trans', 'from', 'to', 'des', 'indn', 'ref', 'conf', 'on', 'at', 'for', 'of', 'and', 'store']);
+  // The merchant, as a short key that stays the same from one statement to the next ("SAFEWAY #1234 SAN JOSE" → "safeway san").
+  function bgMerchant(desc) {
+    return bgNorm(desc).replace(/[&+.'\/-]/g, ' ').split(' ').filter(w => w.length > 1 && !/\d/.test(w) && !BG_NOISE.has(w)).slice(0, 2).join(' ');
+  }
+  // Text for an "Always" rule: the merchant's first word when it's distinctive ("netflix"), otherwise two words ("blue bottle").
+  const BG_GENERIC = new Set(['blue', 'city', 'united', 'american', 'first', 'state', 'north', 'south', 'west', 'east', 'great', 'golden', 'green',
+    'super', 'best', 'grand', 'royal', 'national', 'central', 'pacific', 'atlantic', 'county', 'little', 'trader', 'whole', 'home', 'apple', 'google']);
+  function bgRuleText(desc) {
+    const k = bgMerchant(desc), w = k.split(' ');
+    return w[0] && w[0].length >= 5 && !BG_GENERIC.has(w[0]) ? w[0] : k;
+  }
+  function bgCtx() {
+    const B = data.budget, catById = new Map(B.cats.map(c => [c.id, c])), catByKey = new Map();
+    B.cats.forEach(c => { if (c.key) catByKey.set(c.key, c); });
+    const learned = new Map();
+    B.learned.forEach(([k, cat, n]) => { if (!catById.has(cat)) return; let m = learned.get(k); if (!m) learned.set(k, m = new Map()); m.set(cat, (m.get(cat) || 0) + n); });
+    // the same first word across keys ("safeway san", "safeway oakland"): used only when every such key agrees
+    const byFirst = new Map();
+    learned.forEach((m, k) => { const w = k.split(' ')[0]; if (w.length < 4) return; let f = byFirst.get(w); if (!f) byFirst.set(w, f = new Map()); m.forEach((n, cat) => f.set(cat, (f.get(cat) || 0) + n)); });
+    const xferCat = catByKey.get('transfer') || B.cats.find(c => c.kind === 'transfer') || null;
+    return { catById, catByKey, learned, byFirst, xferCat, rules: B.rules.filter(r => catById.has(r.cat)).slice().sort((a, b) => b.text.length - a.text.length) };
+  }
+  function bgLearnedFor(ctx, desc) {
+    const key = bgMerchant(desc), m = ctx.learned.get(key);
+    if (m) { let best = null, n = 0; m.forEach((v, k) => { if (v > n) { best = k; n = v; } }); return best ? { cat: best, n, key } : null; }
+    const w = key.split(' ')[0], f = w.length >= 4 && ctx.byFirst.get(w);   // same merchant, another branch: only if you were consistent
+    if (f && f.size === 1) { const [[cat, n]] = [...f]; return { cat, n, key: w + ' …' }; }
+    return null;
+  }
+  function bgRuleFor(ctx, desc) { const s = ' ' + bgNorm(desc) + ' '; return ctx.rules.find(r => s.includes(' ' + r.text)) || null; }
+  function bgKeywordFor(ctx, desc, amt) {
+    const s = ' ' + bgNorm(desc) + ' ';
+    for (const [w, key] of BG_KW_FLAT) {
+      if (!s.includes(' ' + w)) continue;
+      const c = ctx.catByKey.get(key); if (!c) continue;
+      if (c.kind === 'income' && amt < 0) continue;            // "payroll" on money going out isn't income
+      return { cat: c.id, word: w.trim() };
+    }
+    return null;
+  }
+  function bgBankFor(ctx, bankCat) {
+    if (!bankCat) return null;
+    for (const [re, key] of BG_BANK_CATS) if (re.test(bankCat)) { const c = ctx.catByKey.get(key); if (c) return c.id; }
+    return null;
+  }
+  // Order: your rules, a matching transfer between your accounts, what you chose before, the bank's category, built-in keywords.
+  function bgSuggest(t, ctx, bankCat) {
+    const r = bgRuleFor(ctx, t.desc); if (r) return { cat: r.cat, src: 'rule' };
+    if (t.xfer && ctx.xferCat) return { cat: ctx.xferCat.id, src: 'transfer' };
+    const l = bgLearnedFor(ctx, t.desc); if (l) return { cat: l.cat, src: 'learned' };
+    const b = bgBankFor(ctx, bankCat); if (b) return { cat: b, src: 'bank' };
+    const k = bgKeywordFor(ctx, t.desc, t.amt); if (k) return { cat: k.cat, src: 'keyword' };
+    return null;
+  }
+  // Why a transaction got its suggestion, in words (worked out again from current data, so it stays true).
+  function bgWhy(t, ctx) {
+    if (!t.cat || !t.src) return '';
+    if (t.src === 'rule') { const r = bgRuleFor(ctx, t.desc); return r ? 'Your rule: “' + r.text + '”' : 'Your rule'; }
+    if (t.src === 'transfer') { const o = t.xfer && data.budget.txns.find(x => x.id === t.xfer); const a = o && bgAcct(o.acct);
+      return o ? 'Matches ' + (o.amt > 0 ? 'money into ' : 'money out of ') + (a ? a.name : 'another account') + ' on ' + bgDayLabel(o.date) : 'Looks like a transfer'; }
+    if (t.src === 'learned') { const l = bgLearnedFor(ctx, t.desc); return l ? 'You filed “' + l.key + '” here ' + (l.n === 1 ? 'before' : l.n + ' times') : 'From your earlier choices'; }
+    if (t.src === 'bank') return 'Your bank’s category';
+    if (t.src === 'keyword') { const k = bgKeywordFor(ctx, t.desc, t.amt); return k ? 'Contains “' + k.word + '”' : 'Built-in keyword'; }
+    return '';
+  }
+  // Remember a choice: the merchant key → category count that later suggestions come from.
+  function bgLearn(t) {
+    const k = bgMerchant(t.desc); if (!k || !t.cat) return;
+    const L = data.budget.learned, hit = L.find(x => x[0] === k && x[1] === t.cat);
+    if (hit) hit[2] = Math.min(1e6, hit[2] + 1); else L.push([k, t.cat, 1]);
+    if (L.length > BG_LIM.learned) { L.sort((a, b) => b[2] - a[2]); L.length = BG_LIM.learned; }
+  }
+  // After you file one transaction, others from the same merchant still waiting for review pick up your choice.
+  function bgRefreshPending(ctx) {
+    let n = 0;
+    data.budget.txns.forEach(t => {
+      if (t.ok || t.src === 'rule' || t.src === 'transfer') return;
+      const r = bgRuleFor(ctx, t.desc), l = !r && bgLearnedFor(ctx, t.desc);
+      const s = r ? { cat: r.cat, src: 'rule' } : l ? { cat: l.cat, src: 'learned' } : null;
+      if (s && (s.cat !== t.cat || s.src !== t.src)) { t.cat = s.cat; t.src = s.src; if (s.src === 'rule') t.ok = true; n++; }
+    });
+    return n;
+  }
+  // Pairs money leaving one of your accounts with the same amount arriving in another within 4 days.
+  function bgPairTransfers(fresh, all) {
+    const byAmt = new Map();
+    all.forEach(t => { if (!t.xfer && t.amt) { let a = byAmt.get(t.amt); if (!a) byAmt.set(t.amt, a = []); a.push(t); } });
+    fresh.forEach(t => {
+      if (t.xfer || !t.amt) return;
+      const m = (byAmt.get(-t.amt) || []).find(c => c !== t && !c.xfer && c.acct !== t.acct && Math.abs(bgDayDiff(c.date, t.date)) <= 4);
+      if (m) { t.xfer = m.id; m.xfer = t.id; }
+    });
+  }
+  const bgAcct = (aid) => data.budget.accounts.find(a => a.id === aid) || null;
+  const bgCat = (cid) => data.budget.cats.find(c => c.id === cid) || null;
+
+  /* ---- reading statement files ---- */
+  // CSV as banks write it: quoted cells, doubled quotes, line breaks inside quotes, comma/semicolon/tab separators.
+  function parseCSV(text) {
+    text = String(text).replace(/^﻿/, '');
+    const sample = text.slice(0, 4000).split(/\r?\n/).slice(0, 10).join('\n');
+    const count = (ch) => { let n = 0, q = false; for (const c of sample) { if (c === '"') q = !q; else if (c === ch && !q) n++; } return n; };
+    const delim = [',', ';', '\t'].map(d => [d, count(d)]).sort((a, b) => b[1] - a[1])[0][0];
+    const rows = []; let row = [], cell = '', q = false, i = 0;
+    const MAXR = BG_LIM.importRows + 50, MAXC = 60, MAXL = 1000;
+    const endCell = () => { if (row.length < MAXC) row.push(cell.length > MAXL ? cell.slice(0, MAXL) : cell); cell = ''; };
+    const endRow = () => { endCell(); if (row.some(c => c.trim() !== '')) rows.push(row); row = []; };
+    for (; i < text.length && rows.length < MAXR; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else if (cell.length <= MAXL) cell += c;
+      } else if (c === '"') q = true;
+      else if (c === delim) endCell();
+      else if (c === '\n') endRow();
+      else if (c === '\r') { if (text[i + 1] !== '\n') endRow(); }
+      else if (cell.length <= MAXL) cell += c;
+    }
+    if (cell !== '' || row.length) endRow();
+    return rows.map(r => r.map(c => c.trim()));
+  }
+  // Finds the header row and guesses which column is which.
+  function bgGuessCsv(rows) {
+    const isHead = (r) => r.some(c => /date/i.test(c)) && r.some(c => /amount|debit|credit|withdraw|deposit/i.test(c));
+    let h = rows.slice(0, 15).findIndex(isHead), named = false;
+    if (h < 0 && rows.length > 1 && !rows[0].some(c => parseBankDate(c, 'mdy') || parseBankDate(c, 'dmy') || (/\d/.test(c) && parseMoney(c) !== null))) { h = 0; named = true; }   // a header in another language
+    const head = h >= 0 ? rows[h] : null, body = h >= 0 ? rows.slice(h + 1) : rows;
+    const width = Math.max(1, ...rows.slice(0, 50).map(r => r.length));
+    const names = Array.from({ length: width }, (_, i) => (head && head[i]) ? head[i] : 'Column ' + (i + 1));
+    const find = (...res) => { for (const re of res) { const i = names.findIndex(n => re.test(n)); if (i >= 0) return i; } return -1; };
+    const map = { date: -1, desc: -1, amount: -1, debit: -1, credit: -1, cat: -1 };
+    if (head && !named) {
+      map.date = find(/^trans(action)?\.?\s*date$/i, /^date$/i, /posted|posting/i, /date/i);
+      map.desc = find(/^description$/i, /^payee$/i, /merchant/i, /^name$/i, /description|details|narrative|memo/i);
+      map.amount = find(/^amount$/i, /^transaction amount$/i, /amount/i);
+      if (map.amount < 0) { map.debit = find(/debit|withdraw|money out|paid out|charge/i); map.credit = find(/credit|deposit|money in|paid in/i); }
+      map.cat = find(/^category$/i, /category/i);
+    } else {   // no header: guess from the cells themselves
+      const sample = body.slice(0, 30);
+      const share = (i, test) => sample.filter(r => test(r[i] || '')).length / Math.max(1, sample.length);
+      for (let i = 0; i < width && map.date < 0; i++) if (share(i, v => parseBankDate(v, 'mdy') || parseBankDate(v, 'dmy')) > 0.8) map.date = i;
+      for (let i = 0; i < width && map.amount < 0; i++) if (i !== map.date && share(i, v => parseMoney(v) !== null && /\d/.test(v)) > 0.8) map.amount = i;
+      let best = -1, bl = 0; for (let i = 0; i < width; i++) { if (i === map.date || i === map.amount) continue; const l = sample.reduce((s, r) => s + (r[i] || '').length, 0); if (l > bl) { bl = l; best = i; } }
+      map.desc = best;
+    }
+    // date order: a first number over 12 means day-first; a second number over 12 means month-first
+    let dates = 'mdy';
+    if (map.date >= 0) {
+      const cells = body.slice(0, 200).map(r => r[map.date] || '');
+      if (cells.some(v => /^\d{4}/.test(v))) dates = 'ymd';
+      else if (cells.some(v => { const m = v.match(/^(\d{1,2})[-\/.](\d{1,2})/); return m && +m[1] > 12; })) dates = 'dmy';
+    }
+    return { headerRow: h, names, body, map, dates, sig: head ? head.map(x => x.toLowerCase()).join('|').slice(0, 500) : '' };
+  }
+  // Turns CSV rows into transactions with the chosen columns; counts the rows it couldn't read.
+  function bgCsvRows(imp) {
+    const m = imp.map, out = [], bad = [];
+    imp.body.forEach((r, i) => {
+      const date = m.date >= 0 ? parseBankDate(r[m.date], imp.dates) : null;
+      let amt = null;
+      if (m.amount >= 0) amt = parseMoney(r[m.amount]);
+      else if (m.debit >= 0 || m.credit >= 0) {
+        const d = m.debit >= 0 ? parseMoney(r[m.debit]) : null, c = m.credit >= 0 ? parseMoney(r[m.credit]) : null;
+        if (d !== null || c !== null) amt = (c || 0) - Math.abs(d || 0);
+      }
+      if (amt !== null && imp.flip) amt = -amt;
+      const desc = m.desc >= 0 ? String(r[m.desc] || '').trim() : '';
+      if (!date || amt === null) { bad.push(i); return; }
+      out.push({ date, amt, desc: desc.slice(0, 300) || '(no description)', fitid: '', bankCat: m.cat >= 0 ? String(r[m.cat] || '').slice(0, 80) : '' });
+    });
+    return { rows: out, bad };
+  }
+  // OFX / QFX / QBO (the files Quicken and QuickBooks read): one <STMTTRN> block per transaction.
+  function parseOFX(text) {
+    const ent = (s) => s.replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&quot;/gi, '"').replace(/&apos;|&#39;/gi, "'").replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&');
+    const field = (blk, tag) => { const m = blk.match(new RegExp('<' + tag + '>([^<\\r\\n]*)', 'i')); return m ? ent(m[1]).trim() : ''; };
+    const rows = [], bad = [];
+    const parts = String(text).split(/<STMTTRN>/i).slice(1, BG_LIM.importRows + 51);
+    parts.forEach((p, i) => {
+      const blk = p.split(/<\/STMTTRN>|<\/BANKTRANLIST>/i)[0];
+      const dt = field(blk, 'DTPOSTED').slice(0, 8), date = /^\d{8}$/.test(dt) ? parseBankDate(dt, 'ymd') : null;
+      const amt = parseMoney(field(blk, 'TRNAMT'));
+      const name = field(blk, 'NAME'), memo = field(blk, 'MEMO');
+      if (!date || amt === null) { bad.push(i); return; }
+      const desc = [name, memo && memo.toLowerCase() !== name.toLowerCase() ? memo : ''].filter(Boolean).join(' · ');
+      rows.push({ date, amt, desc: desc.slice(0, 300) || '(no description)', fitid: field(blk, 'FITID').slice(0, 100), bankCat: '' });
+    });
+    const lb = String(text).match(/<LEDGERBAL>([\s\S]*?)(<\/LEDGERBAL>|<AVAILBAL>|<\/STMTRS>|<\/CCSTMTRS>|$)/i);
+    let balance = null, balDate = null;
+    if (lb) { balance = parseMoney(field(lb[1], 'BALAMT')); const d = field(lb[1], 'DTASOF').slice(0, 8); balDate = /^\d{8}$/.test(d) ? parseBankDate(d, 'ymd') : null; }
+    return { rows, bad, balance, balDate };
+  }
+  // Which rows are already in this account: the bank's own id where there is one, otherwise date + amount + description,
+  // counted, so two identical coffees on the same day both survive while a re-imported statement is skipped.
+  function bgDedupe(acctId, rows) {
+    const keyOf = (t) => t.date + '|' + t.amt + '|' + bgNorm(t.desc);
+    const fit = new Set(), have = new Map();
+    data.budget.txns.forEach(t => { if (t.acct !== acctId) return; if (t.fitid) fit.add(t.fitid); const k = keyOf(t); have.set(k, (have.get(k) || 0) + 1); });
+    const seen = new Map(), fresh = []; let dupes = 0;
+    rows.forEach(r => {
+      if (r.fitid && fit.has(r.fitid)) { dupes++; return; }
+      const k = keyOf(r), n = (seen.get(k) || 0) + 1; seen.set(k, n);
+      if (n <= (have.get(k) || 0)) { dupes++; return; }
+      fresh.push(r);
+    });
+    return { fresh, dupes };
+  }
   function strList(v, maxItems, maxLen) {
     if (!Array.isArray(v)) return [];
     const out = [];
@@ -1467,8 +2016,10 @@ const App = (function () {
       };
       columns.forEach(c => { if (/^\s*important\s*$/i.test(c.name)) c.onComplete = 'delete'; });
     }
-    return Object.assign(extras(d, ['schema', 'columns', 'tasks', 'order', 'tags', 'ui', 'templates', 'wins', 'settings', 'projects']),
+    const out = Object.assign(extras(d, ['schema', 'columns', 'tasks', 'order', 'tags', 'ui', 'templates', 'wins', 'settings', 'projects', 'budget']),
       { schema: SCHEMA, columns, tasks, order, tags, ui, templates, wins, settings, projects });
+    const budget = validateBudget(d.budget); if (budget) out.budget = budget;   // only notes that use the Budget tab carry one
+    return out;
   }
   // One-time: promote legacy checklist subtasks into real nested child tasks (runs on validated data).
   function migrate(d) {
@@ -2883,11 +3434,564 @@ const App = (function () {
   const $ = s => document.querySelector(s);
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
+  /* ---- Budget tab ---- */
+  let bgTab = 'overview', bgMonth = null, bgFilter = { acct: '', cat: '', q: '' }, bgOpenTx = null, bgShow = 150, bgImp = null, bgAdding = false, bgSetupEdit = null;
+  const BG_TABS = [['overview', 'Overview'], ['review', 'Review'], ['txns', 'Transactions'], ['import', 'Import'], ['setup', 'Setup']];
+  // Undo from a toast only while that change is still the latest one
+  const bgToastUndo = (msg) => { const mark = undoStack[undoStack.length - 1]; toast(msg, 'Undo', () => { if (undoStack[undoStack.length - 1] === mark) undo(); }); };
+  const bgText = (tag, cls, text) => { const e = el(tag, cls); e.textContent = text; return e; };
+  const bgBtn = (cls, text, fn, label) => { const b = bgText('button', cls, text); b.type = 'button'; if (label) b.setAttribute('aria-label', label); b.onclick = fn; return b; };
+  function bgCatSelect(cur, opts) {
+    opts = opts || {};
+    const s = el('select', 'bg-catsel');
+    const add = (parent, v, label) => { const o = el('option'); o.value = v; o.textContent = label; if (v === (cur || '')) o.selected = true; parent.appendChild(o); };
+    if (opts.any) add(s, '', opts.any);
+    else add(s, '', opts.none || '— Choose a category —');
+    if (opts.uncat) add(s, '__none', 'Uncategorized');
+    [['income', 'Income'], ['expense', 'Spending'], ['transfer', 'Transfers (not counted)']].forEach(([k, l]) => {
+      const cs = data.budget.cats.filter(c => c.kind === k); if (!cs.length) return;
+      const g = el('optgroup'); g.label = l; cs.forEach(c => add(g, c.id, c.name)); s.appendChild(g);
+    });
+    return s;
+  }
+  function bgAcctSelect(cur, any) {
+    const s = el('select', 'bg-acctsel');
+    const add = (v, label) => { const o = el('option'); o.value = v; o.textContent = label; if (v === (cur || '')) o.selected = true; s.appendChild(o); };
+    if (any) add('', any);
+    data.budget.accounts.forEach(a => add(a.id, a.name));
+    return s;
+  }
+  function bgMonthNav() {
+    const nav = el('div', 'bg-month'); nav.setAttribute('role', 'group'); nav.setAttribute('aria-label', 'Month');
+    nav.appendChild(bgBtn('ghost icononly', '‹', () => { bgMonth = bgShiftMonth(bgMonth, -1); bgShow = 150; render(); }, 'Previous month'));
+    nav.appendChild(bgText('span', 'bg-month-label', bgMonthLabel(bgMonth)));
+    nav.appendChild(bgBtn('ghost icononly', '›', () => { bgMonth = bgShiftMonth(bgMonth, 1); bgShow = 150; render(); }, 'Next month'));
+    if (bgMonth !== bgThisMonth()) nav.appendChild(bgBtn('ghost bg-today', 'This month', () => { bgMonth = bgThisMonth(); render(); }));
+    return nav;
+  }
+  function renderBudget() {
+    const wrap = el('div', 'bg');
+    if (!data.budget) {
+      wrap.appendChild(emptyState('💰', 'Budget', 'Track income and spending by importing your bank and card statements (CSV, OFX, QFX or QBO). Tasks suggests a category for each transaction and learns from your corrections. Everything stays in this encrypted note.',
+        'Set up budget', () => { data.budget = bgDefault(); bgTab = 'setup'; persist(); render(); }));
+      return wrap;
+    }
+    const B = data.budget;
+    if (!bgMonth) {   // open on this month, or on the latest month with transactions if this one has none yet
+      const cur = bgThisMonth(); let last = '';
+      B.txns.forEach(t => { if (t.date > last) last = t.date; });
+      bgMonth = !last || B.txns.some(t => bgMonthOf(t.date) === cur) ? cur : bgMonthOf(last);
+    }
+    const pending = B.txns.filter(t => !t.ok).length;
+    const head = el('div', 'bg-head');
+    head.appendChild(bgText('h2', 'pj-h', 'Budget'));
+    if (bgTab === 'overview' || bgTab === 'txns') head.appendChild(bgMonthNav());
+    wrap.appendChild(head);
+    const tabs = el('div', 'seg pj-tabs bg-tabs'); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Budget sections');
+    BG_TABS.forEach(([k, l]) => {
+      const b = el('button', bgTab === k ? 'active' : null); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(bgTab === k));
+      b.textContent = l + (k === 'review' && pending ? ' (' + pending + ')' : ''); b.onclick = () => { bgTab = k; bgOpenTx = null; bgShow = 150; render(); }; tabs.appendChild(b);
+    });
+    wrap.appendChild(tabs);
+    const body = el('div', 'bg-body');
+    if (bgTab === 'review') bgRenderReview(body);
+    else if (bgTab === 'txns') bgRenderTxns(body);
+    else if (bgTab === 'import') bgRenderImport(body);
+    else if (bgTab === 'setup') bgRenderSetup(body);
+    else bgRenderOverview(body);
+    wrap.appendChild(body);
+    return wrap;
+  }
+
+  /* Overview: the month's income, spending and net, budgets against actual spending, and account balances. */
+  function bgRenderOverview(box) {
+    const B = data.budget, ctx = bgCtx(), month = B.txns.filter(t => bgMonthOf(t.date) === bgMonth);
+    if (!B.accounts.length || !B.txns.length) {
+      box.appendChild(emptyState('📥', B.accounts.length ? 'No transactions yet' : 'Add an account to start', 'Download a statement from your bank or card website as CSV, OFX, QFX or QBO, then import it here.',
+        'Import a statement', () => { bgTab = 'import'; render(); }));
+      return;
+    }
+    let income = 0, spend = 0; const byCat = new Map(); let uncIn = 0, uncOut = 0;
+    month.forEach(t => {
+      const c = t.cat && ctx.catById.get(t.cat);
+      if (!c) { if (t.amt > 0) uncIn += t.amt; else uncOut -= t.amt; return; }
+      if (c.kind === 'transfer') return;
+      if (c.kind === 'income') income += t.amt; else { spend -= t.amt; byCat.set(c.id, (byCat.get(c.id) || 0) - t.amt); }
+    });
+    income += uncIn; spend += uncOut;
+    if (!month.length) box.appendChild(bgText('p', 'pj-muted bg-hint', 'No transactions in ' + bgMonthLabel(bgMonth) + ' yet.'));
+    const pend = month.filter(t => !t.ok).length;
+    if (pend) {
+      const n = el('div', 'bg-note'); n.appendChild(bgText('span', null, pend + ' transaction' + (pend === 1 ? '' : 's') + ' this month still need' + (pend === 1 ? 's' : '') + ' your review; totals use the suggested categories for now. '));
+      n.appendChild(bgBtn('linkbtn', 'Review now', () => { bgTab = 'review'; render(); })); box.appendChild(n);
+    }
+    const cards = el('div', 'bg-cards');
+    const card = (label, val, cls, sub) => { const c = el('div', 'bg-card ' + (cls || '')); c.appendChild(bgText('div', 'bg-card-l', label)); c.appendChild(bgText('div', 'bg-card-v', val)); if (sub) c.appendChild(bgText('div', 'bg-card-s', sub)); cards.appendChild(c); };
+    card('Income', money(income), 'in');
+    card('Spending', money(spend), 'out');
+    card(income - spend >= 0 ? 'Saved' : 'Overspent', money(income - spend), income - spend >= 0 ? 'in' : 'out', income > 0 ? Math.round((income - spend) / income * 100) + '% of income' : '');
+    box.appendChild(cards);
+    // budgets against actual
+    const sec = el('section', 'bg-sec'); sec.appendChild(bgText('h3', 'bg-h3', 'Spending by category'));
+    const exp = B.cats.filter(c => c.kind === 'expense' && (c.limit || byCat.get(c.id)));
+    exp.sort((a, b) => (b.limit ? 1 : 0) - (a.limit ? 1 : 0) || (byCat.get(b.id) || 0) - (byCat.get(a.id) || 0));
+    if (!exp.length && !uncOut) sec.appendChild(bgText('p', 'pj-muted', 'No spending recorded this month.'));
+    let totLim = 0, totSpentBudgeted = 0;
+    const list = el('div', 'bg-bars');
+    exp.forEach(c => {
+      const spent = byCat.get(c.id) || 0, row = el('div', 'bg-bar-row' + (c.limit && spent > c.limit ? ' over' : ''));
+      const top = el('div', 'bg-bar-top'); top.appendChild(bgText('span', 'bg-bar-name', c.name));
+      let right;
+      if (c.limit) { totLim += c.limit; totSpentBudgeted += spent;
+        right = money(spent) + ' of ' + money(c.limit) + (spent > c.limit ? ' · ' + money(spent - c.limit) + ' over' : ' · ' + money(c.limit - spent) + ' left'); }
+      else right = money(spent) + ' · no budget';
+      top.appendChild(bgText('span', 'bg-bar-num', right)); row.appendChild(top);
+      if (c.limit) {
+        const bar = el('div', 'bg-bar'); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', c.name);
+        bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100'); const pct = Math.min(100, Math.round(spent / c.limit * 100)); bar.setAttribute('aria-valuenow', String(pct));
+        const fill = el('div', 'bg-bar-fill'); fill.style.width = pct + '%'; bar.appendChild(fill); row.appendChild(bar);
+      }
+      list.appendChild(row);
+    });
+    if (uncOut) { const row = el('div', 'bg-bar-row'); const top = el('div', 'bg-bar-top'); top.appendChild(bgText('span', 'bg-bar-name', 'Uncategorized')); top.appendChild(bgText('span', 'bg-bar-num', money(uncOut))); row.appendChild(top); list.appendChild(row); }
+    sec.appendChild(list);
+    if (totLim) sec.appendChild(bgText('p', 'pj-muted bg-tot', 'Budgeted categories: ' + money(totSpentBudgeted) + ' of ' + money(totLim) + ' spent.'));
+    else sec.appendChild(bgBtn('linkbtn', 'Set monthly budgets in Setup', () => { bgTab = 'setup'; render(); }));
+    box.appendChild(sec);
+    // accounts
+    const as = el('section', 'bg-sec'); as.appendChild(bgText('h3', 'bg-h3', 'Accounts'));
+    B.accounts.forEach(a => {
+      const r = el('div', 'bg-acct-row'); r.appendChild(bgText('span', 'bg-acct-name', a.name));
+      r.appendChild(bgText('span', 'pj-muted bg-acct-type', (BG_ACCT_TYPES.find(x => x[0] === a.type) || [, ''])[1]));
+      const bal = bgBalance(a);
+      if (bal === null) r.appendChild(bgBtn('linkbtn bg-acct-bal', 'Set starting balance', () => { bgTab = 'setup'; bgSetupEdit = a.id; render(); }));
+      else r.appendChild(bgText('span', 'bg-acct-bal' + (bal < 0 ? ' neg' : ''), (bal < 0 ? '−' : '') + money(bal)));
+      as.appendChild(r);
+    });
+    box.appendChild(as);
+  }
+  // Balance = starting balance + every transaction (null until you give a starting balance or a statement includes one).
+  function bgBalance(a) {
+    if (a.opening === null) return null;
+    let s = a.opening; data.budget.txns.forEach(t => { if (t.acct === a.id) s += t.amt; }); return s;
+  }
+
+  /* Review: what was imported, with a suggested category and why; confirm, or change it first. */
+  function bgRenderReview(box) {
+    const B = data.budget, ctx = bgCtx(), list = B.txns.filter(t => !t.ok).sort((a, b) => b.date.localeCompare(a.date));
+    if (!list.length) { box.appendChild(emptyState('✅', 'All caught up', 'Nothing is waiting for review. New imports appear here with a suggested category for each transaction.')); return; }
+    const withSug = list.filter(t => t.cat).length;
+    const top = el('div', 'bg-rev-top');
+    top.appendChild(bgText('span', 'bg-rev-count', list.length + ' to review' + (withSug < list.length ? ' · ' + (list.length - withSug) + ' without a suggestion' : '')));
+    if (withSug) top.appendChild(bgBtn('primary', 'Confirm ' + (withSug === list.length ? 'all ' : '') + withSug + ' suggested', () => {
+      list.forEach(t => { if (t.cat) { t.ok = true; bgLearn(t); } }); bgRefreshPending(bgCtx()); persist(); render();
+      bgToastUndo('Confirmed ' + withSug + ' transaction' + (withSug === 1 ? '' : 's'));
+    }));
+    box.appendChild(top);
+    box.appendChild(bgText('p', 'pj-muted bg-hint', 'Pick a category and press ✓. Tick “Always” to make a rule, so this merchant is filed automatically from now on. Every choice also teaches the suggestions.'));
+    const rows = el('div', 'bg-rev');
+    list.slice(0, bgShow).forEach(t => {
+      const r = el('div', 'bg-rev-row'); r.dataset.id = t.id;
+      const info = el('div', 'bg-rev-info');
+      const l1 = el('div', 'bg-rev-l1'); l1.appendChild(bgText('span', 'bg-rev-date', bgDayLabel(t.date))); l1.appendChild(bgText('span', 'bg-rev-desc', t.desc));
+      info.appendChild(l1);
+      const a = bgAcct(t.acct), why = bgWhy(t, ctx);
+      info.appendChild(bgText('div', 'pj-muted bg-rev-sub', (a ? a.name : '') + (why ? ' · ' + why : '')));
+      r.appendChild(info);
+      r.appendChild(bgText('span', 'bg-amt ' + (t.amt > 0 ? 'in' : 'out'), moneySigned(t.amt)));
+      const act = el('div', 'bg-rev-act');
+      const sel = bgCatSelect(t.cat); sel.setAttribute('aria-label', 'Category for ' + t.desc);
+      const mk = bgRuleText(t.desc);
+      const alw = el('label', 'bg-always'); const cb = el('input'); cb.type = 'checkbox'; alw.appendChild(cb); alw.appendChild(bgText('span', null, 'Always'));
+      alw.title = mk ? 'Make a rule: file every transaction containing “' + mk + '” in this category automatically' : '';
+      if (!mk) alw.hidden = true;
+      const ok = bgBtn('primary bg-ok', '✓', () => {
+        if (!sel.value) { sel.focus(); return; }
+        t.cat = sel.value; t.ok = true; if (t.src !== 'rule' && t.src !== 'transfer') t.src = 'manual';
+        bgLearn(t);
+        let ruled = false;
+        if (cb.checked && mk) { const ex = B.rules.find(x => x.text === mk); if (ex) ex.cat = t.cat; else if (B.rules.length < BG_LIM.rules) B.rules.push({ id: bgId(), text: mk, cat: t.cat }); ruled = true; }
+        const moved = bgRefreshPending(bgCtx()); persist(); render();
+        const cn = (bgCat(t.cat) || {}).name || '';
+        if (ruled) bgToastUndo('Rule added: “' + mk + '” → ' + cn + (moved ? ' (' + moved + ' more filed)' : ''));
+        else if (moved) bgToastUndo(moved + ' similar transaction' + (moved === 1 ? '' : 's') + ' updated to match');
+      }, 'Confirm ' + t.desc);
+      ok.disabled = !t.cat;
+      sel.onchange = () => { ok.disabled = !sel.value; };
+      act.appendChild(sel); act.appendChild(alw); act.appendChild(ok);
+      r.appendChild(act);
+      rows.appendChild(r);
+    });
+    box.appendChild(rows);
+    if (list.length > bgShow) box.appendChild(bgBtn('ghost bg-more', 'Show more (' + (list.length - bgShow) + ' left)', () => { bgShow += 150; render(); }));
+  }
+
+  /* Transactions: one month at a time, filtered by account, category or text; click one to edit it. */
+  function bgRenderTxns(box) {
+    const B = data.budget, ctx = bgCtx();
+    if (!B.accounts.length) { box.appendChild(emptyState('🏦', 'Add an account first', 'Transactions belong to an account, such as your checking account or a credit card.', 'Add an account', () => { bgTab = 'setup'; render(); })); return; }
+    const bar = el('div', 'bg-filters');
+    const as = bgAcctSelect(bgFilter.acct, 'All accounts'); as.setAttribute('aria-label', 'Account'); as.onchange = () => { bgFilter.acct = as.value; render(); };
+    const cs = bgCatSelect(bgFilter.cat, { any: 'All categories', uncat: true }); cs.setAttribute('aria-label', 'Category'); cs.onchange = () => { bgFilter.cat = cs.value; render(); };
+    const q = el('input', 'bg-q'); q.type = 'search'; q.placeholder = 'Search descriptions…'; q.value = bgFilter.q; q.setAttribute('aria-label', 'Search transactions');
+    q.oninput = () => { bgFilter.q = q.value; clearTimeout(q._t); q._t = setTimeout(() => { render(); const again = document.querySelector('.bg-q'); if (again) { again.focus(); const n = again.value.length; again.setSelectionRange(n, n); } }, 250); };
+    bar.appendChild(as); bar.appendChild(cs); bar.appendChild(q);
+    bar.appendChild(bgBtn('ghost', '+ Add', () => { bgAdding = !bgAdding; render(); }, 'Add a transaction by hand'));
+    box.appendChild(bar);
+    if (bgAdding) box.appendChild(bgAddForm());
+    const qq = bgNorm(bgFilter.q);
+    const list = B.txns.filter(t => bgMonthOf(t.date) === bgMonth && (!bgFilter.acct || t.acct === bgFilter.acct) &&
+      (!bgFilter.cat || (bgFilter.cat === '__none' ? !t.cat : t.cat === bgFilter.cat)) &&
+      (!qq || bgNorm(t.desc + ' ' + t.payee + ' ' + t.note).includes(qq))).sort((a, b) => b.date.localeCompare(a.date) || b.amt - a.amt);
+    if (!list.length) { box.appendChild(bgText('p', 'pj-muted bg-none', 'No transactions in ' + bgMonthLabel(bgMonth) + (bgFilter.acct || bgFilter.cat || qq ? ' match these filters.' : '.'))); return; }
+    let tin = 0, tout = 0; list.forEach(t => { if (t.amt > 0) tin += t.amt; else tout -= t.amt; });
+    box.appendChild(bgText('p', 'pj-muted bg-sum', list.length + ' transaction' + (list.length === 1 ? '' : 's') + ' · in ' + money(tin) + ' · out ' + money(tout)));
+    const rows = el('div', 'bg-tx');
+    list.slice(0, bgShow).forEach(t => {
+      const c = t.cat && ctx.catById.get(t.cat), a = bgAcct(t.acct);
+      const r = el('div', 'bg-tx-row' + (bgOpenTx === t.id ? ' open' : '')); r.tabIndex = 0; r.setAttribute('role', 'button'); r.setAttribute('aria-expanded', String(bgOpenTx === t.id));
+      r.setAttribute('aria-label', (t.payee || t.desc) + ', ' + moneySigned(t.amt) + ', ' + bgDayLabel(t.date));
+      const toggle = () => { bgOpenTx = bgOpenTx === t.id ? null : t.id; render(); };
+      r.onclick = toggle; r.onkeydown = (e) => { if (e.target === r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(); } };
+      r.appendChild(bgText('span', 'bg-tx-date', bgDayLabel(t.date)));
+      const mid = el('div', 'bg-tx-mid'); mid.appendChild(bgText('div', 'bg-tx-name', t.payee || t.desc));
+      mid.appendChild(bgText('div', 'pj-muted bg-tx-sub', (a ? a.name : '') + (t.note ? ' · ' + t.note.split('\n')[0].slice(0, 80) : '')));
+      r.appendChild(mid);
+      const chip = bgText('span', 'bg-chip' + (c ? ' k-' + c.kind : ' none') + (t.ok ? '' : ' pending'), c ? c.name : 'Uncategorized');
+      if (!t.ok) chip.title = 'Waiting for your review';
+      r.appendChild(chip);
+      r.appendChild(bgText('span', 'bg-amt ' + (t.amt > 0 ? 'in' : 'out'), moneySigned(t.amt)));
+      rows.appendChild(r);
+      if (bgOpenTx === t.id) rows.appendChild(bgTxEditor(t));
+    });
+    box.appendChild(rows);
+    if (list.length > bgShow) box.appendChild(bgBtn('ghost bg-more', 'Show more (' + (list.length - bgShow) + ' left)', () => { bgShow += 150; render(); }));
+  }
+  function bgTxEditor(t) {
+    const B = data.budget, ed = el('div', 'bg-tx-ed');
+    const field = (label, ctrl) => { const f = el('label', 'bg-field'); f.appendChild(bgText('span', 'bg-field-l', label)); f.appendChild(ctrl); return f; };
+    const nm = el('input'); nm.type = 'text'; nm.maxLength = 100; nm.value = t.payee; nm.placeholder = t.desc.slice(0, 100);
+    nm.onchange = () => { t.payee = nm.value.trim().slice(0, 100); persist(); };
+    const cs = bgCatSelect(t.cat, { none: 'Uncategorized' });
+    cs.onchange = () => { t.cat = cs.value || null; t.ok = !!t.cat; t.src = t.cat ? 'manual' : null; if (t.cat) { bgLearn(t); bgRefreshPending(bgCtx()); } persist(); render(); };
+    const nt = el('textarea'); nt.rows = 2; nt.maxLength = 2000; nt.value = t.note; nt.placeholder = 'Note (optional)';
+    nt.onchange = () => { t.note = nt.value.slice(0, 2000); persist(); };
+    ed.appendChild(field('Name', nm)); ed.appendChild(field('Category', cs)); ed.appendChild(field('Note', nt));
+    ed.appendChild(bgText('div', 'pj-muted bg-raw', 'Bank description: ' + t.desc));
+    const acts = el('div', 'bg-ed-acts');
+    acts.appendChild(bgBtn('ghost danger-text', 'Delete', () => {
+      if (t.xfer) { const o = B.txns.find(x => x.id === t.xfer); if (o) o.xfer = null; }
+      B.txns = B.txns.filter(x => x !== t); bgOpenTx = null; persist(); render(); bgToastUndo('Transaction deleted');
+    }));
+    acts.appendChild(bgBtn('ghost', 'Done', () => { bgOpenTx = null; render(); }));
+    ed.appendChild(acts);
+    return ed;
+  }
+  function bgAddForm() {
+    const B = data.budget, f = el('div', 'bg-add');
+    const d = el('input'); d.type = 'date'; d.value = bgMonth === bgThisMonth() ? todayStr() : bgMonth + '-01'; d.setAttribute('aria-label', 'Date');
+    const desc = el('input'); desc.type = 'text'; desc.placeholder = 'Description'; desc.maxLength = 300; desc.setAttribute('aria-label', 'Description');
+    const amt = el('input'); amt.type = 'text'; amt.inputMode = 'decimal'; amt.placeholder = '0.00'; amt.setAttribute('aria-label', 'Amount');
+    const dir = el('select'); [['out', 'Money out'], ['in', 'Money in']].forEach(([v, l]) => { const o = el('option'); o.value = v; o.textContent = l; dir.appendChild(o); }); dir.setAttribute('aria-label', 'Direction');
+    const ac = bgAcctSelect(bgFilter.acct || (B.accounts[0] && B.accounts[0].id)); ac.setAttribute('aria-label', 'Account');
+    const cs = bgCatSelect('', { none: 'Uncategorized' }); cs.setAttribute('aria-label', 'Category');
+    const msg = el('div', 'pj-muted bg-msg'); msg.setAttribute('role', 'status');
+    const save = bgBtn('primary', 'Add', () => {
+      const c = parseMoney(amt.value), date = dateOrNull(d.value);
+      if (!date) { msg.textContent = 'Pick a date.'; d.focus(); return; }
+      if (c === null || c === 0) { msg.textContent = 'Enter an amount, such as 12.50.'; amt.focus(); return; }
+      if (B.txns.length >= BG_LIM.txns) { msg.textContent = 'This budget holds the most transactions it can.'; return; }
+      const t = { id: bgId(), acct: ac.value, date, amt: dir.value === 'in' ? Math.abs(c) : -Math.abs(c), desc: desc.value.trim().slice(0, 300) || '(no description)',
+        payee: '', cat: cs.value || null, ok: !!cs.value, src: cs.value ? 'manual' : null, note: '', fitid: '', imp: null, xfer: null };
+      B.txns.push(t); if (t.cat) bgLearn(t); bgAdding = false; bgMonth = bgMonthOf(date); persist(); render();
+    });
+    [d, desc, amt, dir, ac, cs].forEach(x => f.appendChild(x));
+    f.appendChild(save); f.appendChild(bgBtn('ghost', 'Cancel', () => { bgAdding = false; render(); })); f.appendChild(msg);
+    setTimeout(() => desc.focus(), 0);
+    return f;
+  }
+
+  /* Import: pick an account and a statement file; check the columns; import. */
+  function bgRenderImport(box) {
+    const B = data.budget;
+    if (!B.accounts.length) { box.appendChild(bgText('p', 'bg-lead', 'First, add the account this statement belongs to.')); box.appendChild(bgAcctForm(null, () => render())); return; }
+    if (bgImp) { bgRenderImportPreview(box); return; }
+    const step = el('div', 'bg-imp');
+    const ac = bgAcctSelect(B.accounts.some(a => a.id === bgFilter.acct) ? bgFilter.acct : B.accounts[0].id); ac.setAttribute('aria-label', 'Account');
+    const row = el('div', 'bg-imp-row'); row.appendChild(bgText('span', 'bg-field-l', 'Account')); row.appendChild(ac);
+    row.appendChild(bgBtn('linkbtn', '+ New account', () => { bgTab = 'setup'; bgSetupEdit = 'new'; render(); }));
+    step.appendChild(row);
+    const fin = el('input'); fin.type = 'file'; fin.accept = '.csv,.ofx,.qfx,.qbo,.txt,text/csv'; fin.hidden = true; fin.tabIndex = -1; fin.setAttribute('aria-hidden', 'true');
+    const msg = el('div', 'bg-msg'); msg.setAttribute('role', 'status'); msg.setAttribute('aria-live', 'polite');
+    const drop = el('div', 'bg-drop');
+    drop.appendChild(bgText('div', 'bg-drop-t', 'Choose a statement file'));
+    drop.appendChild(bgText('div', 'pj-muted', 'CSV, OFX, QFX or QBO, as downloaded from your bank or card website. PDF statements aren’t supported yet.'));
+    const pick = bgBtn('primary', 'Choose file…', () => fin.click()); drop.appendChild(pick);
+    drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
+    drop.ondragleave = () => drop.classList.remove('over');
+    drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) bgReadFile(f, ac.value, msg); };
+    fin.onchange = () => { const f = fin.files && fin.files[0]; if (f) bgReadFile(f, ac.value, msg); fin.value = ''; };
+    step.appendChild(drop); step.appendChild(fin); step.appendChild(msg);
+    box.appendChild(step);
+    if (B.imports.length) {
+      const sec = el('section', 'bg-sec'); sec.appendChild(bgText('h3', 'bg-h3', 'Past imports'));
+      B.imports.slice(-8).reverse().forEach(m => {
+        const a = bgAcct(m.acct), left = B.txns.filter(t => t.imp === m.id).length;
+        const r = el('div', 'bg-imp-hist');
+        r.appendChild(bgText('span', 'bg-imp-name', m.name || 'Statement'));
+        r.appendChild(bgText('span', 'pj-muted', (a ? a.name + ' · ' : '') + (m.at ? new Date(m.at).toLocaleDateString() + ' · ' : '') + m.added + ' added' + (m.skipped ? ', ' + m.skipped + ' already there' : '')));
+        if (left) r.appendChild(bgBtn('ghost danger-text', 'Undo import', () => uiConfirm('Remove the ' + left + ' transaction' + (left === 1 ? '' : 's') + ' this import added?', () => {
+          const gone = new Set(B.txns.filter(t => t.imp === m.id).map(t => t.id));
+          B.txns = B.txns.filter(t => !gone.has(t.id)); B.txns.forEach(t => { if (t.xfer && gone.has(t.xfer)) t.xfer = null; });
+          persist(); render(); bgToastUndo('Import removed');
+        })));
+        sec.appendChild(r);
+      });
+      box.appendChild(sec);
+    }
+  }
+  function bgReadFile(file, acctId, msg) {
+    const say = (m) => { msg.textContent = m; };
+    if (file.size > BG_LIM.fileBytes) { say('That file is ' + humanSize(file.size) + '; statements up to 10 MB can be imported.'); return; }
+    say('Reading…');
+    const rd = new FileReader();
+    rd.onerror = () => say('Couldn’t read that file.');
+    rd.onload = () => {
+      const text = String(rd.result || '');
+      if (/^%PDF/.test(text)) { say('That’s a PDF. PDF statements aren’t supported yet: look for a “Download transactions” option with CSV, OFX or QFX on your bank’s website.'); return; }
+      if (/^PK\u0003\u0004/.test(text)) { say('That looks like an Excel file. Open it and save it as CSV, then import the CSV.'); return; }
+      const acct = bgAcct(acctId); if (!acct) { say('Pick an account first.'); return; }
+      const name = String(file.name || 'statement').slice(0, 200);
+      if (/<OFX>|OFXHEADER/i.test(text.slice(0, 4000))) {
+        const o = parseOFX(text);
+        if (!o.rows.length) { say('No transactions found in that file.'); return; }
+        bgImp = { kind: 'ofx', acct: acct.id, name, rows: o.rows, bad: o.bad.length, balance: o.balance, balDate: o.balDate };
+      } else {
+        const rows = parseCSV(text);
+        if (rows.length < 1) { say('That file looks empty.'); return; }
+        const g = bgGuessCsv(rows), saved = acct.csvMap && acct.csvMap.sig && acct.csvMap.sig === g.sig ? acct.csvMap : null;
+        const map = saved ? { date: saved.date, desc: saved.desc, amount: saved.amount, debit: saved.debit, credit: saved.credit, cat: saved.cat } : g.map;
+        bgImp = { kind: 'csv', acct: acct.id, name, names: g.names, body: g.body, sig: g.sig, map, dates: saved ? saved.dates : g.dates, flip: saved ? saved.flip : false, remembered: !!saved };
+        if (!saved && acct.type === 'credit' && map.amount >= 0) {
+          // card statements often list purchases as positive numbers; if most amounts are positive, flip them
+          const r0 = bgCsvRows(bgImp).rows; if (r0.length && r0.filter(r => r.amt > 0).length / r0.length > 0.6) bgImp.flip = true;
+        }
+      }
+      render();
+    };
+    rd.readAsText(file);
+  }
+  function bgRenderImportPreview(box) {
+    const B = data.budget, imp = bgImp, acct = bgAcct(imp.acct);
+    if (!acct) { bgImp = null; render(); return; }
+    const wrap = el('div', 'bg-imp');
+    wrap.appendChild(bgText('div', 'bg-imp-file', imp.name + ' → ' + acct.name));
+    let parsed;
+    if (imp.kind === 'csv') {
+      const grid = el('div', 'bg-map');
+      const colSel = (key, label, allowNone) => {
+        const s = el('select'); s.setAttribute('aria-label', label);
+        const add = (v, l) => { const o = el('option'); o.value = String(v); o.textContent = l; if (v === imp.map[key]) o.selected = true; s.appendChild(o); };
+        if (allowNone) add(-1, '— none —');
+        imp.names.forEach((n, i) => { const ex = (imp.body.find(r => r[i]) || [])[i] || ''; add(i, n + (ex && n.indexOf('Column') === 0 ? ': ' + ex.slice(0, 24) : '')); });
+        s.onchange = () => { imp.map[key] = +s.value; if (key === 'amount' && +s.value >= 0) { imp.map.debit = -1; imp.map.credit = -1; } if ((key === 'debit' || key === 'credit') && +s.value >= 0) imp.map.amount = -1; render(); };
+        const f = el('label', 'bg-field'); f.appendChild(bgText('span', 'bg-field-l', label)); f.appendChild(s); grid.appendChild(f);
+      };
+      colSel('date', 'Date', false); colSel('desc', 'Description', false); colSel('amount', 'Amount', true);
+      if (imp.map.amount < 0) { colSel('debit', 'Money out (debit)', true); colSel('credit', 'Money in (credit)', true); }
+      colSel('cat', 'Bank’s category (optional)', true);
+      const ds = el('select'); ds.setAttribute('aria-label', 'Date format');
+      [['mdy', 'Month first (12/31/2026)'], ['dmy', 'Day first (31/12/2026)'], ['ymd', 'Year first (2026-12-31)']].forEach(([v, l]) => { const o = el('option'); o.value = v; o.textContent = l; if (v === imp.dates) o.selected = true; ds.appendChild(o); });
+      ds.onchange = () => { imp.dates = ds.value; render(); };
+      const f2 = el('label', 'bg-field'); f2.appendChild(bgText('span', 'bg-field-l', 'Dates')); f2.appendChild(ds); grid.appendChild(f2);
+      wrap.appendChild(grid);
+      const fl = el('label', 'bg-check'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = imp.flip; cb.onchange = () => { imp.flip = cb.checked; render(); };
+      fl.appendChild(cb); fl.appendChild(bgText('span', null, 'Flip signs (this file lists purchases as positive numbers)')); wrap.appendChild(fl);
+      if (imp.remembered) wrap.appendChild(bgText('p', 'pj-muted', 'Using the columns you chose last time for this account.'));
+      parsed = bgCsvRows(imp);
+    } else {
+      parsed = { rows: imp.rows, bad: new Array(imp.bad) };
+      wrap.appendChild(bgText('p', 'pj-muted', 'OFX file: dates, amounts and the bank’s own transaction ids are read directly.'));
+    }
+    const dd = bgDedupe(imp.acct, parsed.rows);
+    const sum = el('div', 'bg-imp-sum');
+    if (parsed.rows.length) {
+      const ds2 = parsed.rows.map(r => r.date).sort();
+      sum.appendChild(bgText('div', null, parsed.rows.length + ' transaction' + (parsed.rows.length === 1 ? '' : 's') + ', ' + bgDayLabel(ds2[0]) + ' – ' + bgDayLabel(ds2[ds2.length - 1]) + ' ' + ds2[ds2.length - 1].slice(0, 4)));
+      if (dd.dupes) sum.appendChild(bgText('div', 'pj-muted', dd.dupes + ' already imported, so they’ll be skipped'));
+    }
+    if (parsed.bad.length) sum.appendChild(bgText('div', 'bg-warn', parsed.bad.length + ' row' + (parsed.bad.length === 1 ? '' : 's') + ' couldn’t be read (no usable date or amount)' + (imp.kind === 'csv' ? ' — check the columns above' : '') + '. Summary lines such as “Beginning balance” are normal.'));
+    if (B.txns.length + dd.fresh.length > BG_LIM.txns) sum.appendChild(bgText('div', 'bg-warn', 'This would go past the ' + BG_LIM.txns.toLocaleString() + '-transaction limit.'));
+    wrap.appendChild(sum);
+    if (parsed.rows.length) {
+      const pv = el('div', 'bg-pv'); pv.setAttribute('aria-label', 'Preview');
+      parsed.rows.slice(0, 6).forEach(r => { const pr = el('div', 'bg-pv-row');
+        pr.appendChild(bgText('span', 'bg-tx-date', bgDayLabel(r.date))); pr.appendChild(bgText('span', 'bg-pv-desc', r.desc));
+        pr.appendChild(bgText('span', 'bg-amt ' + (r.amt > 0 ? 'in' : 'out'), moneySigned(r.amt))); pv.appendChild(pr); });
+      wrap.appendChild(pv);
+      wrap.appendChild(bgText('p', 'pj-muted', 'Money out should show with a minus sign. If it doesn’t, ' + (imp.kind === 'csv' ? 'tick “Flip signs”.' : 'tell me which bank this is from.')));
+    }
+    const acts = el('div', 'bg-ed-acts');
+    const go = bgBtn('primary', dd.fresh.length ? 'Import ' + dd.fresh.length + ' transaction' + (dd.fresh.length === 1 ? '' : 's') : 'Nothing new to import', () => bgCommitImport(dd));
+    go.disabled = !dd.fresh.length || B.txns.length + dd.fresh.length > BG_LIM.txns;
+    acts.appendChild(go); acts.appendChild(bgBtn('ghost', 'Cancel', () => { bgImp = null; render(); }));
+    wrap.appendChild(acts);
+    box.appendChild(wrap);
+  }
+  function bgCommitImport(dd) {
+    const B = data.budget, imp = bgImp, acct = bgAcct(imp.acct); if (!acct || !dd.fresh.length) return;
+    const impId = bgId(), made = [], bank = new Map();
+    dd.fresh.forEach(r => { const t = { id: bgId(), acct: acct.id, date: r.date, amt: r.amt, desc: r.desc, payee: '', cat: null, ok: false, src: null, note: '', fitid: r.fitid || '', imp: impId, xfer: null };
+      made.push(t); if (r.bankCat) bank.set(t.id, r.bankCat); });
+    for (const t of made) B.txns.push(t);
+    bgPairTransfers(made, B.txns);
+    const ctx = bgCtx();
+    made.forEach(t => { const s = bgSuggest(t, ctx, bank.get(t.id)); if (s) { t.cat = s.cat; t.src = s.src; t.ok = s.src === 'rule'; } });
+    // the other half of a newly matched transfer, if you haven't confirmed it yet, is a transfer too
+    if (ctx.xferCat) { const mine = new Set(made.map(t => t.id)); B.txns.forEach(t => { if (t.xfer && !mine.has(t.id) && mine.has(t.xfer) && !t.ok) { t.cat = ctx.xferCat.id; t.src = 'transfer'; } }); }
+    B.imports.push({ id: impId, acct: acct.id, name: imp.name, at: new Date().toISOString(), added: made.length, skipped: dd.dupes });
+    if (B.imports.length > BG_LIM.imports) B.imports.splice(0, B.imports.length - BG_LIM.imports);
+    if (imp.kind === 'csv') acct.csvMap = bgCsvMap(Object.assign({ sig: imp.sig, dates: imp.dates, flip: imp.flip }, imp.map));
+    let balNote = '';
+    if (imp.kind === 'ofx' && acct.opening === null && imp.balance !== null && imp.balDate) {
+      // the statement says what the balance was on a date: work back to a starting balance
+      let s = 0; B.txns.forEach(t => { if (t.acct === acct.id && t.date <= imp.balDate) s += t.amt; });
+      acct.opening = imp.balance - s; acct.openingDate = null; balNote = ' Balance set from the statement.';
+    }
+    const auto = made.filter(t => t.ok).length, review = made.length - auto;
+    bgImp = null; bgFilter.acct = '';
+    bgMonth = bgMonthOf(made.reduce((m, t) => t.date > m ? t.date : m, ''));   // show the statement's latest month
+    bgTab = review ? 'review' : 'txns';
+    persist(); render();
+    bgToastUndo('Imported ' + made.length + (dd.dupes ? ' (' + dd.dupes + ' skipped as duplicates)' : '') + '. ' + (review ? review + ' to review' + (auto ? ', ' + auto + ' filed by your rules' : '') + '.' : 'All filed by your rules.') + balNote);
+  }
+
+  /* Setup: accounts, categories with monthly budgets, rules, what it has learned, currency. */
+  function bgAcctForm(a, done) {
+    const B = data.budget, f = el('div', 'bg-form');
+    const nm = el('input'); nm.type = 'text'; nm.maxLength = 100; nm.placeholder = 'Account name, e.g. Checking or Visa'; nm.value = a ? a.name : ''; nm.setAttribute('aria-label', 'Account name');
+    const ty = el('select'); BG_ACCT_TYPES.forEach(([v, l]) => { const o = el('option'); o.value = v; o.textContent = l; if (a && a.type === v) o.selected = true; ty.appendChild(o); }); ty.setAttribute('aria-label', 'Account type');
+    const ob = el('input'); ob.type = 'text'; ob.inputMode = 'decimal'; ob.placeholder = 'Starting balance (optional)'; ob.setAttribute('aria-label', 'Starting balance');
+    if (a && a.opening !== null) ob.value = (a.opening / 100).toFixed(2);
+    const msg = el('div', 'pj-muted bg-msg'); msg.setAttribute('role', 'status');
+    f.appendChild(nm); f.appendChild(ty); f.appendChild(ob);
+    f.appendChild(bgText('div', 'pj-muted bg-form-hint', 'Starting balance: what the account held before its first transaction here. For a credit card, enter what you owed as a negative number. An OFX file fills this in for you.'));
+    const save = bgBtn('primary', a ? 'Save' : 'Add account', () => {
+      const name = nm.value.trim().slice(0, 100); if (!name) { msg.textContent = 'Give the account a name.'; nm.focus(); return; }
+      const raw = ob.value.trim(), op = raw ? parseMoney(raw) : null;
+      if (raw && op === null) { msg.textContent = 'The starting balance should be a number, such as 1250.00.'; ob.focus(); return; }
+      if (a) { a.name = name; a.type = ty.value; a.opening = op; }
+      else { if (B.accounts.length >= BG_LIM.accounts) { msg.textContent = 'That’s the most accounts a budget can hold.'; return; }
+        B.accounts.push({ id: bgId(), name, type: oneOf(ty.value, BG_ACCT_KEYS, 'checking'), opening: op, openingDate: null, csvMap: null }); }
+      bgSetupEdit = null; persist(); done ? done() : render();
+    });
+    f.appendChild(save);
+    if (a || done) f.appendChild(bgBtn('ghost', 'Cancel', () => { bgSetupEdit = null; render(); }));
+    f.appendChild(msg);
+    setTimeout(() => { if (!a) nm.focus(); }, 0);
+    return f;
+  }
+  function bgRenderSetup(box) {
+    const B = data.budget;
+    // accounts
+    const as = el('section', 'bg-sec'); as.appendChild(bgText('h3', 'bg-h3', 'Accounts'));
+    B.accounts.forEach(a => {
+      if (bgSetupEdit === a.id) { as.appendChild(bgAcctForm(a)); return; }
+      const r = el('div', 'bg-set-row'); r.appendChild(bgText('span', 'bg-set-name', a.name));
+      const n = B.txns.filter(t => t.acct === a.id).length, bal = bgBalance(a);
+      r.appendChild(bgText('span', 'pj-muted bg-set-sub', (BG_ACCT_TYPES.find(x => x[0] === a.type) || [, ''])[1] + ' · ' + n + ' transaction' + (n === 1 ? '' : 's') + (bal !== null ? ' · balance ' + (bal < 0 ? '−' : '') + money(bal) : '')));
+      r.appendChild(bgBtn('ghost', 'Edit', () => { bgSetupEdit = a.id; render(); }, 'Edit ' + a.name));
+      r.appendChild(bgBtn('ghost danger-text', 'Delete', () => uiConfirm('Delete “' + a.name + '”' + (n ? ' and its ' + n + ' transaction' + (n === 1 ? '' : 's') : '') + '?', () => {
+        const gone = new Set(B.txns.filter(t => t.acct === a.id).map(t => t.id));
+        B.txns = B.txns.filter(t => !gone.has(t.id)); B.txns.forEach(t => { if (t.xfer && gone.has(t.xfer)) t.xfer = null; });
+        B.accounts = B.accounts.filter(x => x !== a); B.imports = B.imports.filter(m => m.acct !== a.id);
+        persist(); render(); bgToastUndo('Account deleted');
+      }), 'Delete ' + a.name));
+      as.appendChild(r);
+    });
+    if (bgSetupEdit === 'new' || !B.accounts.length) as.appendChild(bgAcctForm(null));
+    else as.appendChild(bgBtn('ghost', '+ Add account', () => { bgSetupEdit = 'new'; render(); }));
+    box.appendChild(as);
+    // categories and monthly budgets
+    const cs = el('section', 'bg-sec'); cs.appendChild(bgText('h3', 'bg-h3', 'Categories and monthly budgets'));
+    cs.appendChild(bgText('p', 'pj-muted bg-hint', 'Give a spending category a monthly budget to see it on the Overview. Transfers between your own accounts (including card payments) aren’t counted as income or spending.'));
+    [['income', 'Income'], ['expense', 'Spending'], ['transfer', 'Transfers']].forEach(([k, label]) => {
+      cs.appendChild(bgText('h4', 'bg-h4', label));
+      B.cats.filter(c => c.kind === k).forEach(c => {
+        const r = el('div', 'bg-cat-row');
+        const nm = el('input'); nm.type = 'text'; nm.value = c.name; nm.maxLength = 60; nm.setAttribute('aria-label', 'Category name');
+        nm.onchange = () => { const v = nm.value.trim().slice(0, 60); if (v) { c.name = v; persist(); } else nm.value = c.name; };
+        r.appendChild(nm);
+        if (k === 'expense') {
+          const lim = el('input', 'bg-lim'); lim.type = 'text'; lim.inputMode = 'decimal'; lim.placeholder = 'No budget'; lim.setAttribute('aria-label', 'Monthly budget for ' + c.name);
+          if (c.limit) lim.value = (c.limit / 100).toFixed(2);
+          lim.onchange = () => { const v = lim.value.trim(), p = v ? parseMoney(v) : null;
+            if (v && (p === null || p <= 0)) { lim.value = c.limit ? (c.limit / 100).toFixed(2) : ''; toast('A budget should be a positive amount, such as 400.'); return; }
+            c.limit = p ? Math.abs(p) : null; persist(); };
+          r.appendChild(lim);
+        }
+        const used = B.txns.filter(t => t.cat === c.id).length;
+        r.appendChild(bgBtn('iconbtn bg-del', '✕', () => uiConfirm('Delete the category “' + c.name + '”?' + (used ? ' Its ' + used + ' transaction' + (used === 1 ? '' : 's') + ' go back to Review.' : ''), () => {
+          B.txns.forEach(t => { if (t.cat === c.id) { t.cat = null; t.ok = false; t.src = null; } });
+          B.rules = B.rules.filter(x => x.cat !== c.id); B.learned = B.learned.filter(x => x[1] !== c.id); B.cats = B.cats.filter(x => x !== c);
+          persist(); render();
+        }), 'Delete category ' + c.name));
+        cs.appendChild(r);
+      });
+      const add = el('div', 'bg-cat-add');
+      const ni = el('input'); ni.type = 'text'; ni.maxLength = 60; ni.placeholder = 'New ' + label.toLowerCase() + ' category'; ni.setAttribute('aria-label', 'New ' + label.toLowerCase() + ' category');
+      const go = () => { const v = ni.value.trim().slice(0, 60); if (!v) { ni.focus(); return; }
+        if (B.cats.length >= BG_LIM.cats) { toast('That’s the most categories a budget can hold.'); return; }
+        B.cats.push({ id: bgId(), name: v, kind: k, key: null, limit: null }); persist(); render(); };
+      ni.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+      add.appendChild(ni); add.appendChild(bgBtn('ghost', 'Add', go)); cs.appendChild(add);
+    });
+    box.appendChild(cs);
+    // rules
+    const rs = el('section', 'bg-sec'); rs.appendChild(bgText('h3', 'bg-h3', 'Rules'));
+    rs.appendChild(bgText('p', 'pj-muted bg-hint', 'A rule files every transaction whose description contains the text, automatically and without review. New rules also apply to anything still waiting in Review.'));
+    B.rules.forEach(rule => {
+      const c = bgCat(rule.cat), r = el('div', 'bg-set-row');
+      r.appendChild(bgText('span', 'bg-set-name', 'Contains “' + rule.text + '”'));
+      r.appendChild(bgText('span', 'pj-muted bg-set-sub', '→ ' + (c ? c.name : '?')));
+      r.appendChild(bgBtn('iconbtn bg-del', '✕', () => { B.rules = B.rules.filter(x => x !== rule); persist(); render(); }, 'Delete rule ' + rule.text));
+      rs.appendChild(r);
+    });
+    const ra = el('div', 'bg-cat-add');
+    const rt = el('input'); rt.type = 'text'; rt.maxLength = 100; rt.placeholder = 'Description contains…'; rt.setAttribute('aria-label', 'Rule text');
+    const rc = bgCatSelect(''); rc.setAttribute('aria-label', 'Rule category');
+    ra.appendChild(rt); ra.appendChild(rc);
+    ra.appendChild(bgBtn('ghost', 'Add rule', () => {
+      const text = bgNorm(rt.value); if (!text) { rt.focus(); return; } if (!rc.value) { rc.focus(); return; }
+      if (B.rules.length >= BG_LIM.rules) { toast('That’s the most rules a budget can hold.'); return; }
+      const ex = B.rules.find(x => x.text === text); if (ex) ex.cat = rc.value; else B.rules.push({ id: bgId(), text, cat: rc.value });
+      const n = bgRefreshPending(bgCtx()); persist(); render(); if (n) toast('Rule applied to ' + n + ' transaction' + (n === 1 ? '' : 's') + ' in Review');
+    }));
+    rs.appendChild(ra);
+    box.appendChild(rs);
+    // learned + currency + remove
+    const ms = el('section', 'bg-sec'); ms.appendChild(bgText('h3', 'bg-h3', 'More'));
+    const lr = el('div', 'bg-set-row');
+    lr.appendChild(bgText('span', 'bg-set-name', 'Learned from your choices: ' + new Set(B.learned.map(x => x[0])).size + ' merchant' + (new Set(B.learned.map(x => x[0])).size === 1 ? '' : 's')));
+    if (B.learned.length) lr.appendChild(bgBtn('ghost', 'Forget', () => uiConfirm('Forget what Tasks has learned from your choices? Your rules and categories stay.', () => { B.learned = []; persist(); render(); })));
+    ms.appendChild(lr);
+    const cr = el('label', 'bg-set-row'); cr.appendChild(bgText('span', 'bg-set-name', 'Currency'));
+    const cur = el('select'); BG_CURRENCIES.forEach(c => { const o = el('option'); o.value = c; o.textContent = c; if (c === B.settings.currency) o.selected = true; cur.appendChild(o); });
+    cur.onchange = () => { if (bgCurrencyOk(cur.value)) { B.settings.currency = cur.value; persist(); render(); } };
+    cr.appendChild(cur); ms.appendChild(cr);
+    const dr = el('div', 'bg-set-row');
+    dr.appendChild(bgText('span', 'pj-muted bg-set-name', 'Remove the budget from this note (accounts, transactions, categories and rules).'));
+    dr.appendChild(bgBtn('ghost danger-text', 'Remove budget', () => uiConfirm('Remove the whole budget from this note? You can undo this right after.', () => {
+      delete data.budget; bgTab = 'overview'; bgImp = null; persist(); render(); bgToastUndo('Budget removed'); })));
+    ms.appendChild(dr);
+    box.appendChild(ms);
+  }
+
   /* ---- view switcher, menus, customize (declutter UI) ---- */
   const VIEWS = [
     { k:'list', label:'List', primary:true }, { k:'kanban', label:'Board', primary:true }, { k:'projects', label:'Projects', primary:true },
     { k:'agenda', label:'Agenda', primary:true }, { k:'calendar', label:'Calendar' },
-    { k:'matrix', label:'Matrix' }, { k:'focus', label:'Focus' }, { k:'plan', label:'Plan' }
+    { k:'matrix', label:'Matrix' }, { k:'focus', label:'Focus' }, { k:'plan', label:'Plan' }, { k:'budget', label:'Budget', primary:true }
   ];
   function setView(v) { data.ui.view = v; saveOut(); render(); }
   function isHidden(k) { return (data.ui.hiddenViews || []).includes(k); }
@@ -2937,7 +4041,8 @@ const App = (function () {
      the open tasks (plus lists, tag colours and settings) so they can be pasted into a brand-new note, after which the old
      note, and its version history, can be deleted. Carried-over data is an allow-list: anything else stays behind. */
   const FRESH_HEADER = 'SN-TASKS-FRESH-START v1';
-  const FRESH_KEEP = ['schema', 'columns', 'tasks', 'order', 'tags', 'settings', 'ui', 'templates', 'projects'];
+  const FRESH_KEEP = ['schema', 'columns', 'tasks', 'order', 'tags', 'settings', 'ui', 'templates', 'projects', 'budget'];
+  const hasBudgetData = () => !!(data.budget && (data.budget.txns.length || data.budget.accounts.length));
   function freshStartSnapshot() {
     const src = JSON.parse(JSON.stringify(data)), out = {};
     FRESH_KEEP.forEach(k => { if (src[k] !== undefined) out[k] = src[k]; });
@@ -2956,11 +4061,12 @@ const App = (function () {
     const usedP = new Set(); Object.values(tasks).forEach(t => { if (t.project) usedP.add(t.project); });
     out.projects = (Array.isArray(src.projects) ? src.projects : []).filter(pr => pr.status !== 'done' || usedP.has(pr.id));
     return { text: FRESH_HEADER + '\n' + JSON.stringify(out), kept: keep.size, subs, lists: (src.columns || []).length,
+      budgetTx: out.budget && Array.isArray(out.budget.txns) ? out.budget.txns.length : -1,
       done: all.filter(t => t.done && !t.archived).length, archived: all.filter(t => t.archived).length };
   }
   // Paste side: only into an empty note, and only through the same checks Tasks applies to any note it loads.
   function freshStartImport(raw) {
-    if (Object.keys(data.tasks).length) return 'This note already has tasks. Open Fresh start in a brand-new, empty note to paste.';
+    if (Object.keys(data.tasks).length || hasBudgetData()) return 'This note already has tasks or a budget. Open Fresh start in a brand-new, empty note to paste.';
     let s = String(raw || '').trim(); if (s.startsWith(FRESH_HEADER)) s = s.slice(FRESH_HEADER.length).trim();
     if (!s) return 'Paste the copied text first.';
     if (s.length > 20 * 1024 * 1024) return 'That text is too large to be a copied task list.';
@@ -2982,14 +4088,14 @@ const App = (function () {
     const close = el('button', 'iconbtn', '✕'); close.type = 'button'; close.setAttribute('aria-label', 'Close'); close.onclick = shut; head.appendChild(close);
     const body = el('div', 'modal-body fs-body');
     const P = (txt, cls) => { const d = el('p', cls || 'fs-p'); d.textContent = txt; return d; };
-    const empty = !Object.keys(data.tasks).length;
+    const empty = !Object.keys(data.tasks).length && !hasBudgetData();
     body.appendChild(P(empty
       ? 'This note is empty, so it can receive the open tasks you copied from your old note. Once they are here, you can delete the old note, and its version history with it.'
       : 'Standard Notes keeps earlier versions of this note in its history, including tasks you have since completed or deleted. A fresh start moves only your open tasks into a brand-new note, so you can then delete this note along with its history.'));
     if (!empty) {
       const snap = freshStartSnapshot();
       body.appendChild(el('h4', 'fs-h', '1. Copy from this note'));
-      body.appendChild(P('Copies ' + snap.kept + ' open task' + (snap.kept === 1 ? '' : 's') + (snap.subs ? ' (' + snap.subs + ' of them subtasks)' : '') + ', your ' + snap.lists + ' list' + (snap.lists === 1 ? '' : 's') + ', open projects, tag colours and settings.'));
+      body.appendChild(P('Copies ' + snap.kept + ' open task' + (snap.kept === 1 ? '' : 's') + (snap.subs ? ' (' + snap.subs + ' of them subtasks)' : '') + ', your ' + snap.lists + ' list' + (snap.lists === 1 ? '' : 's') + ', open projects, tag colours and settings' + (snap.budgetTx >= 0 ? ', and your budget (' + snap.budgetTx + ' transaction' + (snap.budgetTx === 1 ? '' : 's') + ')' : '') + '.'));
       body.appendChild(P('Left behind: ' + snap.done + ' completed and ' + snap.archived + ' archived task' + (snap.archived === 1 ? '' : 's') + ', finished projects, and your completion history.', 'fs-p fs-muted'));
       const row = el('div', 'fs-row'); const cb = el('button', 'primary', 'Copy my open tasks'); cb.type = 'button'; const st = el('span', 'fs-status'); st.setAttribute('role', 'status');
       row.appendChild(cb); row.appendChild(st); body.appendChild(row);
@@ -3001,7 +4107,7 @@ const App = (function () {
       const ol = el('ol', 'fs-steps');
       ['Create a new note and choose Tasks as its editor.', 'Open ⋮ → Fresh start in that note, paste the copied text, and tap Paste tasks.', 'Check everything arrived.', 'Come back to this note, move it to the trash, and empty the trash.'].forEach(x => { const li = el('li'); li.textContent = x; ol.appendChild(li); });
       body.appendChild(ol);
-      body.appendChild(P('While copied, your open tasks sit on the clipboard as plain text, and some clipboard managers keep copies. Standard Notes doesn’t document whether deleting a note removes its history from their servers, but once deleted it is no longer reachable in your apps.', 'fs-p fs-muted'));
+      body.appendChild(P('While copied, your open tasks' + (snap.budgetTx >= 0 ? ' and budget' : '') + ' sit on the clipboard as plain text, and some clipboard managers keep copies. Standard Notes doesn’t document whether deleting a note removes its history from their servers, but once deleted it is no longer reachable in your apps.', 'fs-p fs-muted'));
     } else {
       body.appendChild(el('h4', 'fs-h', 'Paste your tasks'));
       body.appendChild(P('Paste the text you copied with “Copy my open tasks” in your old note.'));
@@ -3176,7 +4282,8 @@ const App = (function () {
     const keep = lastRenderedView === data.ui.view ? captureScroll(surface) : null;
     surface.innerHTML = '';
     if (filters.project && !projectById(filters.project)) filters.project = null;
-    if (filters.project && data.ui.view !== 'projects') { surface.classList.add('has-pj-bar'); surface.appendChild(pjFilterBar()); }
+    const app = document.getElementById('app'); if (app) app.classList.toggle('in-budget', data.ui.view === 'budget');   // hides the task-only controls
+    if (filters.project && data.ui.view !== 'projects' && data.ui.view !== 'budget') { surface.classList.add('has-pj-bar'); surface.appendChild(pjFilterBar()); }
     if (data.ui.view === 'kanban') { surface.classList.add('has-board-nav'); surface.appendChild(boardNav()); const kb = renderKanban(); surface.appendChild(kb); kb.addEventListener('scroll', onBoardScroll, { passive: true }); }
     else if (data.ui.view === 'projects') surface.appendChild(renderProjects());
     else if (data.ui.view === 'agenda') surface.appendChild(renderAgenda());
@@ -3184,6 +4291,7 @@ const App = (function () {
     else if (data.ui.view === 'calendar') surface.appendChild(renderCalendar());
     else if (data.ui.view === 'focus') surface.appendChild(renderFocus());
     else if (data.ui.view === 'plan') surface.appendChild(renderPlan());
+    else if (data.ui.view === 'budget') surface.appendChild(renderBudget());
     else surface.appendChild(renderList());
     if (keep) restoreScroll(surface, keep);
     { const tl = surface.querySelector('.pj-tl-scroll'); if (tl && !(keep && keep.tlx != null)) tl.scrollLeft = parseFloat(tl.dataset.todayX) || 0; }
