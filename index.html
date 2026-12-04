@@ -14,7 +14,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bpO2kBuYyEl9omAwohQpBLtKG422nj4r/yZ68WMQoxI='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LtIM+kwxEmQn6toQKJu6XCzZ25GDk0CqOUn7VgKIJWk='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Tasks</title>
@@ -1380,6 +1380,17 @@ const App = (function () {
   let data = null;        // { schema, columns:[{id,name}], tasks:{id:task}, order:{colId:[taskId]}, tags:{name:color}, ui:{view} }
   let dirty = false;
   let editingId = null;   // task currently open in modal
+  /* Text typed into an add box but not added yet. Every redraw rebuilds the page, so without this, ticking a task or
+     changing a filter while a box held half-typed text would wipe it. Kept in memory for this session only. */
+  const drafts = new Map();
+  function keepDraft(inp, key) {
+    if (drafts.has(key)) inp.value = drafts.get(key);
+    // (ignored once the box has left the page: a box removed by a redraw can still report a last change)
+    const save = () => { if (!inp.isConnected) return; if (inp.value !== '' && inp.value != null) drafts.set(key, inp.value); else drafts.delete(key); };
+    inp.addEventListener('input', save); inp.addEventListener('change', save);
+    return inp;
+  }
+  const dropDrafts = (prefix) => { Array.from(drafts.keys()).forEach(k => { if (k === prefix || k.startsWith(prefix)) drafts.delete(k); }); };
   let modalSnap = '';      // the open task as it was when the editor opened, so Save can confirm when something changed
   const taskSig = (t) => JSON.stringify(t, (k, v) => k === 'data' ? undefined : v);   // leaves out attachment bytes (never edited in place)
   let standalone = false;
@@ -2727,8 +2738,9 @@ const App = (function () {
     // add a task straight into this project (same shorthand as the other add boxes)
     const add = el('div', 'pj-add');
     const inp = el('input'); inp.type = 'text'; inp.placeholder = 'Add a task to this project…'; inp.setAttribute('aria-label', 'Add a task to ' + pr.name); inp.setAttribute('enterkeyhint', 'done'); inp.autocomplete = 'off';
+    keepDraft(inp, 'pjadd:' + pr.id);
     const ab = el('button', 'ghost', 'Add'); ab.type = 'button';
-    const commit = () => { const raw = inp.value.trim(); if (!raw) { inp.focus(); return; }
+    const commit = () => { const raw = inp.value.trim(); if (!raw) { inp.focus(); return; } inp.value = ''; drafts.delete('pjadd:' + pr.id);
       const pq = parseQuickAdd(raw); const t = newTask(pq.title || raw, defaultColumnId());
       t.project = pq.project || pr.id; t.due = pq.due; t.dueTime = pq.dueTime; t.priority = pq.priority; t.tags = pq.tags; t.recur = pq.recur || 'none'; pq.tags.forEach(ensureTagColor);
       persist(); render(); const again = document.querySelector('.pj-add input'); if (again) again.focus(); };
@@ -2857,6 +2869,8 @@ const App = (function () {
     const la = el('button', 'ghost', 'Add link'); la.type = 'button';
     const lc = el('button', 'ghost', 'Cancel'); lc.type = 'button';
     const lbtns = el('span', 'pj-log-linkbtns'); lbtns.appendChild(la); lbtns.appendChild(lc);   // the two buttons wrap together
+    lu.value = dft.linkUrl || ''; ll.value = dft.linkLabel || '';
+    lu.oninput = () => { dft.linkUrl = lu.value; }; ll.oninput = () => { dft.linkLabel = ll.value; };
     linkRow.appendChild(lu); linkRow.appendChild(ll); linkRow.appendChild(lbtns); comp.appendChild(linkRow);
     const msg = el('div', 'pj-muted pj-log-msg'); msg.setAttribute('role', 'status'); msg.setAttribute('aria-live', 'polite'); msg.textContent = dft.msg; comp.appendChild(msg);
     const say = (m) => { dft.msg = m || ''; msg.textContent = dft.msg; };
@@ -2870,10 +2884,10 @@ const App = (function () {
       if (!okUrl || !safeUrl(u) || u.length > LIMITS.url) { say('That doesn’t look like a web address.'); lu.focus(); return false; }
       if (dft.links.length >= LIMITS.links) { say('That’s the most links one entry can hold (' + LIMITS.links + ').'); return false; }
       dft.links.push({ label: ll.value.trim().slice(0, 500), url: u });
-      lu.value = ''; ll.value = ''; dft.linkOpen = false; linkRow.hidden = true; say(''); drawAtt(); return true;
+      lu.value = ''; ll.value = ''; dft.linkUrl = ''; dft.linkLabel = ''; dft.linkOpen = false; linkRow.hidden = true; say(''); drawAtt(); return true;
     };
     la.onclick = () => { if (addLink()) ta.focus(); };
-    lc.onclick = () => { lu.value = ''; ll.value = ''; dft.linkOpen = false; linkRow.hidden = true; say(''); ta.focus(); };
+    lc.onclick = () => { lu.value = ''; ll.value = ''; dft.linkUrl = ''; dft.linkLabel = ''; dft.linkOpen = false; linkRow.hidden = true; say(''); ta.focus(); };
     [lu, ll].forEach(inp => { inp.onkeydown = (e) => {
       if (e.key === 'Enter') { e.preventDefault(); if (addLink()) ta.focus(); }
       else if (e.key === 'Escape') { e.preventDefault(); lc.onclick(); } }; });
@@ -3638,6 +3652,9 @@ const App = (function () {
   const BG_TABS = [['overview', 'Overview'], ['review', 'Review'], ['txns', 'Transactions'], ['import', 'Import'], ['setup', 'Setup']];
   // Undo from a toast only while that change is still the latest one
   const bgToastUndo = (msg) => { const mark = undoStack[undoStack.length - 1]; toast(msg, 'Undo', () => { if (undoStack[undoStack.length - 1] === mark) undo(); }); };
+  const bgSoon = (fn, ms) => { let tm = null; return () => { clearTimeout(tm); tm = setTimeout(fn, ms || 400); }; };   // save while typing, not on every key
+  let bgFocusNext = null;   // which form to put the cursor in on the next redraw (only right after you open it)
+  const bgFocusIf = (key, elx) => { if (bgFocusNext === key) { bgFocusNext = null; setTimeout(() => elx.focus(), 0); } };
   const bgText = (tag, cls, text) => { const e = el(tag, cls); e.textContent = text; return e; };
   const bgBtn = (cls, text, fn, label) => { const b = bgText('button', cls, text); b.type = 'button'; if (label) b.setAttribute('aria-label', label); b.onclick = fn; return b; };
   function bgCatSelect(cur, opts) {
@@ -3672,7 +3689,7 @@ const App = (function () {
     const wrap = el('div', 'bg');
     if (!data.budget) {
       wrap.appendChild(emptyState('💰', 'Budget', 'Track income and spending by importing your bank and card statements (CSV, OFX, QFX or QBO). Tasks suggests a category for each transaction and learns from your corrections. Everything stays in this encrypted note.',
-        'Set up budget', () => { data.budget = bgDefault(); bgTab = 'setup'; persist(); render(); }));
+        'Set up budget', () => { data.budget = bgDefault(); bgTab = 'setup'; bgFocusNext = 'acct'; persist(); render(); }));
       return wrap;
     }
     const B = data.budget;
@@ -3763,7 +3780,7 @@ const App = (function () {
       const r = el('div', 'bg-acct-row'); r.appendChild(bgText('span', 'bg-acct-name', a.name));
       r.appendChild(bgText('span', 'pj-muted bg-acct-type', (BG_ACCT_TYPES.find(x => x[0] === a.type) || [, ''])[1]));
       const bal = bgBalance(a);
-      if (bal === null) r.appendChild(bgBtn('linkbtn bg-acct-bal', 'Set starting balance', () => { bgTab = 'setup'; bgSetupEdit = a.id; render(); }));
+      if (bal === null) r.appendChild(bgBtn('linkbtn bg-acct-bal', 'Set starting balance', () => { bgTab = 'setup'; bgSetupEdit = a.id; bgFocusNext = 'acct'; render(); }));
       else r.appendChild(bgText('span', 'bg-acct-bal' + (bal < 0 ? ' neg' : ''), (bal < 0 ? '−' : '') + money(bal)));
       as.appendChild(r);
     });
@@ -3870,7 +3887,7 @@ const App = (function () {
     const q = el('input', 'bg-q'); q.type = 'search'; q.placeholder = 'Search descriptions…'; q.value = bgFilter.q; q.setAttribute('aria-label', 'Search transactions');
     q.oninput = () => { bgFilter.q = q.value; clearTimeout(q._t); q._t = setTimeout(() => { render(); const again = document.querySelector('.bg-q'); if (again) { again.focus(); const n = again.value.length; again.setSelectionRange(n, n); } }, 250); };
     bar.appendChild(as); bar.appendChild(cs); bar.appendChild(q);
-    bar.appendChild(bgBtn('ghost', '+ Add', () => { bgAdding = !bgAdding; render(); }, 'Add a transaction by hand'));
+    bar.appendChild(bgBtn('ghost', '+ Add', () => { bgAdding = !bgAdding; if (bgAdding) bgFocusNext = 'add'; render(); }, 'Add a transaction by hand'));
     box.appendChild(bar);
     if (bgAdding) box.appendChild(bgAddForm());
     const qq = bgNorm(bgFilter.q);
@@ -3905,11 +3922,13 @@ const App = (function () {
     const B = data.budget, ed = el('div', 'bg-tx-ed');
     const field = (label, ctrl) => { const f = el('label', 'bg-field'); f.appendChild(bgText('span', 'bg-field-l', label)); f.appendChild(ctrl); return f; };
     const nm = el('input'); nm.type = 'text'; nm.maxLength = 100; nm.value = t.payee; nm.placeholder = t.desc.slice(0, 100);
-    nm.onchange = () => { t.payee = nm.value.trim().slice(0, 100); persist(); };
+    const saveName = () => { const v = nm.value.trim().slice(0, 100); if (v !== t.payee) { t.payee = v; persist(); } };
+    nm.oninput = bgSoon(saveName); nm.onchange = saveName;
     const cs = bgCatSelect(t.cat, { none: 'Uncategorized' });
     cs.onchange = () => { t.cat = cs.value || null; t.ok = !!t.cat; t.src = t.cat ? 'manual' : null; if (t.cat) { bgLearn(t); bgRefreshPending(bgCtx()); } persist(); render(); };
     const nt = el('textarea'); nt.rows = 2; nt.maxLength = 2000; nt.value = t.note; nt.placeholder = 'Note (optional)';
-    nt.onchange = () => { t.note = nt.value.slice(0, 2000); persist(); };
+    const saveNote = () => { const v = nt.value.slice(0, 2000); if (v !== t.note) { t.note = v; persist(); } };
+    nt.oninput = bgSoon(saveNote); nt.onchange = saveNote;
     ed.appendChild(field('Name', nm)); ed.appendChild(field('Category', cs)); ed.appendChild(field('Note', nt));
     ed.appendChild(bgText('div', 'pj-muted bg-raw', 'Bank description: ' + t.desc));
     const acts = el('div', 'bg-ed-acts');
@@ -3924,11 +3943,13 @@ const App = (function () {
   function bgAddForm() {
     const B = data.budget, f = el('div', 'bg-add');
     const d = el('input'); d.type = 'date'; d.value = bgMonth === bgThisMonth() ? todayStr() : bgMonth + '-01'; d.setAttribute('aria-label', 'Date');
+    const forget = () => { [d, desc, amt].forEach(x => { x.value = ''; }); dropDrafts('bg:add:'); };
     const desc = el('input'); desc.type = 'text'; desc.placeholder = 'Description'; desc.maxLength = 300; desc.setAttribute('aria-label', 'Description');
     const amt = el('input'); amt.type = 'text'; amt.inputMode = 'decimal'; amt.placeholder = '0.00'; amt.setAttribute('aria-label', 'Amount');
     const dir = el('select'); [['out', 'Money out'], ['in', 'Money in']].forEach(([v, l]) => { const o = el('option'); o.value = v; o.textContent = l; dir.appendChild(o); }); dir.setAttribute('aria-label', 'Direction');
     const ac = bgAcctSelect(bgFilter.acct || (B.accounts[0] && B.accounts[0].id)); ac.setAttribute('aria-label', 'Account');
     const cs = bgCatSelect('', { none: 'Uncategorized' }); cs.setAttribute('aria-label', 'Category');
+    [[d, 'date'], [desc, 'desc'], [amt, 'amt'], [dir, 'dir'], [ac, 'acct'], [cs, 'cat']].forEach(([x, k]) => keepDraft(x, 'bg:add:' + k));
     const msg = el('div', 'pj-muted bg-msg'); msg.setAttribute('role', 'status');
     const save = bgBtn('primary', 'Add', () => {
       const c = parseMoney(amt.value), date = dateOrNull(d.value);
@@ -3937,11 +3958,11 @@ const App = (function () {
       if (B.txns.length >= BG_LIM.txns) { msg.textContent = 'This budget holds the most transactions it can.'; return; }
       const t = { id: bgId(), acct: ac.value, date, amt: dir.value === 'in' ? Math.abs(c) : -Math.abs(c), desc: desc.value.trim().slice(0, 300) || '(no description)',
         payee: '', cat: cs.value || null, ok: !!cs.value, src: cs.value ? 'manual' : null, note: '', fitid: '', imp: null, xfer: null };
-      B.txns.push(t); if (t.cat) bgLearn(t); bgAdding = false; bgMonth = bgMonthOf(date); persist(); render();
+      B.txns.push(t); if (t.cat) bgLearn(t); bgAdding = false; forget(); bgMonth = bgMonthOf(date); persist(); render();
     });
     [d, desc, amt, dir, ac, cs].forEach(x => f.appendChild(x));
-    f.appendChild(save); f.appendChild(bgBtn('ghost', 'Cancel', () => { bgAdding = false; render(); })); f.appendChild(msg);
-    setTimeout(() => desc.focus(), 0);
+    f.appendChild(save); f.appendChild(bgBtn('ghost', 'Cancel', () => { bgAdding = false; forget(); render(); })); f.appendChild(msg);
+    bgFocusIf('add', desc);
     return f;
   }
 
@@ -3952,8 +3973,9 @@ const App = (function () {
     if (bgImp) { bgRenderImportPreview(box); return; }
     const step = el('div', 'bg-imp');
     const ac = bgAcctSelect(B.accounts.some(a => a.id === bgFilter.acct) ? bgFilter.acct : B.accounts[0].id); ac.setAttribute('aria-label', 'Account');
+    keepDraft(ac, 'bg:imp:acct'); if (!B.accounts.some(a => a.id === ac.value)) { ac.value = B.accounts[0].id; drafts.delete('bg:imp:acct'); }
     const row = el('div', 'bg-imp-row'); row.appendChild(bgText('span', 'bg-field-l', 'Account')); row.appendChild(ac);
-    row.appendChild(bgBtn('linkbtn', '+ New account', () => { bgTab = 'setup'; bgSetupEdit = 'new'; render(); }));
+    row.appendChild(bgBtn('linkbtn', '+ New account', () => { bgTab = 'setup'; bgSetupEdit = 'new'; bgFocusNext = 'acct'; render(); }));
     step.appendChild(row);
     const fin = el('input'); fin.type = 'file'; fin.accept = '.csv,.ofx,.qfx,.qbo,.xls,.txt,.xml,.htm,.html,text/csv'; fin.hidden = true; fin.tabIndex = -1; fin.setAttribute('aria-hidden', 'true');
     const msg = el('div', 'bg-msg'); msg.setAttribute('role', 'status'); msg.setAttribute('aria-live', 'polite');
@@ -4124,6 +4146,8 @@ const App = (function () {
     const ty = el('select'); BG_ACCT_TYPES.forEach(([v, l]) => { const o = el('option'); o.value = v; o.textContent = l; if (a && a.type === v) o.selected = true; ty.appendChild(o); }); ty.setAttribute('aria-label', 'Account type');
     const ob = el('input'); ob.type = 'text'; ob.inputMode = 'decimal'; ob.placeholder = 'Starting balance (optional)'; ob.setAttribute('aria-label', 'Starting balance');
     if (a && a.opening !== null) ob.value = (a.opening / 100).toFixed(2);
+    const dk = 'bg:acct:' + (a ? a.id : 'new') + ':', forget = () => { nm.value = ''; ob.value = ''; dropDrafts(dk); };
+    keepDraft(nm, dk + 'name'); keepDraft(ty, dk + 'type'); keepDraft(ob, dk + 'bal');
     const msg = el('div', 'pj-muted bg-msg'); msg.setAttribute('role', 'status');
     f.appendChild(nm); f.appendChild(ty); f.appendChild(ob);
     f.appendChild(bgText('div', 'pj-muted bg-form-hint', 'Starting balance: what the account held before its first transaction here. For a credit card, enter what you owed as a negative number. An OFX file fills this in for you.'));
@@ -4134,12 +4158,12 @@ const App = (function () {
       if (a) { a.name = name; a.type = ty.value; a.opening = op; }
       else { if (B.accounts.length >= BG_LIM.accounts) { msg.textContent = 'That’s the most accounts a budget can hold.'; return; }
         B.accounts.push({ id: bgId(), name, type: oneOf(ty.value, BG_ACCT_KEYS, 'checking'), opening: op, openingDate: null, csvMap: null }); }
-      bgSetupEdit = null; persist(); done ? done() : render();
+      bgSetupEdit = null; forget(); persist(); done ? done() : render();
     });
     f.appendChild(save);
-    if (a || done) f.appendChild(bgBtn('ghost', 'Cancel', () => { bgSetupEdit = null; render(); }));
+    if (a || done) f.appendChild(bgBtn('ghost', 'Cancel', () => { bgSetupEdit = null; forget(); render(); }));
     f.appendChild(msg);
-    setTimeout(() => { if (!a) nm.focus(); }, 0);
+    bgFocusIf('acct', nm);
     return f;
   }
   function bgRenderSetup(box) {
@@ -4151,7 +4175,7 @@ const App = (function () {
       const r = el('div', 'bg-set-row'); r.appendChild(bgText('span', 'bg-set-name', a.name));
       const n = B.txns.filter(t => t.acct === a.id).length, bal = bgBalance(a);
       r.appendChild(bgText('span', 'pj-muted bg-set-sub', (BG_ACCT_TYPES.find(x => x[0] === a.type) || [, ''])[1] + ' · ' + n + ' transaction' + (n === 1 ? '' : 's') + (bal !== null ? ' · balance ' + (bal < 0 ? '−' : '') + money(bal) : '')));
-      r.appendChild(bgBtn('ghost', 'Edit', () => { bgSetupEdit = a.id; render(); }, 'Edit ' + a.name));
+      r.appendChild(bgBtn('ghost', 'Edit', () => { bgSetupEdit = a.id; bgFocusNext = 'acct'; render(); }, 'Edit ' + a.name));
       r.appendChild(bgBtn('ghost danger-text', 'Delete', () => uiConfirm('Delete “' + a.name + '”' + (n ? ' and its ' + n + ' transaction' + (n === 1 ? '' : 's') : '') + '?', () => {
         const gone = new Set(B.txns.filter(t => t.acct === a.id).map(t => t.id));
         B.txns = B.txns.filter(t => !gone.has(t.id)); B.txns.forEach(t => { if (t.xfer && gone.has(t.xfer)) t.xfer = null; });
@@ -4161,7 +4185,7 @@ const App = (function () {
       as.appendChild(r);
     });
     if (bgSetupEdit === 'new' || !B.accounts.length) as.appendChild(bgAcctForm(null));
-    else as.appendChild(bgBtn('ghost', '+ Add account', () => { bgSetupEdit = 'new'; render(); }));
+    else as.appendChild(bgBtn('ghost', '+ Add account', () => { bgSetupEdit = 'new'; bgFocusNext = 'acct'; render(); }));
     box.appendChild(as);
     // categories and monthly budgets
     const cs = el('section', 'bg-sec'); cs.appendChild(bgText('h3', 'bg-h3', 'Categories and monthly budgets'));
@@ -4171,14 +4195,16 @@ const App = (function () {
       B.cats.filter(c => c.kind === k).forEach(c => {
         const r = el('div', 'bg-cat-row');
         const nm = el('input'); nm.type = 'text'; nm.value = c.name; nm.maxLength = 60; nm.setAttribute('aria-label', 'Category name');
-        nm.onchange = () => { const v = nm.value.trim().slice(0, 60); if (v) { c.name = v; persist(); } else nm.value = c.name; };
+        const saveName = () => { const v = nm.value.trim().slice(0, 60); if (v && v !== c.name) { c.name = v; persist(); } };
+        nm.oninput = bgSoon(saveName); nm.onchange = () => { saveName(); if (!nm.value.trim()) nm.value = c.name; };
         r.appendChild(nm);
         if (k === 'expense') {
           const lim = el('input', 'bg-lim'); lim.type = 'text'; lim.inputMode = 'decimal'; lim.placeholder = 'No budget'; lim.setAttribute('aria-label', 'Monthly budget for ' + c.name);
           if (c.limit) lim.value = (c.limit / 100).toFixed(2);
-          lim.onchange = () => { const v = lim.value.trim(), p = v ? parseMoney(v) : null;
-            if (v && (p === null || p <= 0)) { lim.value = c.limit ? (c.limit / 100).toFixed(2) : ''; toast('A budget should be a positive amount, such as 400.'); return; }
-            c.limit = p ? Math.abs(p) : null; persist(); };
+          const saveLim = (strict) => { const v = lim.value.trim(), p = v ? parseMoney(v) : null;
+            if (v && (p === null || p <= 0)) { if (strict) { lim.value = c.limit ? (c.limit / 100).toFixed(2) : ''; toast('A budget should be a positive amount, such as 400.'); } return; }
+            const nv = p ? Math.abs(p) : null; if (nv !== c.limit) { c.limit = nv; persist(); } };
+          lim.oninput = bgSoon(() => saveLim(false)); lim.onchange = () => saveLim(true);
           r.appendChild(lim);
         }
         const used = B.txns.filter(t => t.cat === c.id).length;
@@ -4191,7 +4217,8 @@ const App = (function () {
       });
       const add = el('div', 'bg-cat-add');
       const ni = el('input'); ni.type = 'text'; ni.maxLength = 60; ni.placeholder = 'New ' + label.toLowerCase() + ' category'; ni.setAttribute('aria-label', 'New ' + label.toLowerCase() + ' category');
-      const go = () => { const v = ni.value.trim().slice(0, 60); if (!v) { ni.focus(); return; }
+      keepDraft(ni, 'bg:cat:' + k);
+      const go = () => { const v = ni.value.trim().slice(0, 60); if (!v) { ni.focus(); return; } ni.value = ''; drafts.delete('bg:cat:' + k);
         if (B.cats.length >= BG_LIM.cats) { toast('That’s the most categories a budget can hold.'); return; }
         B.cats.push({ id: bgId(), name: v, kind: k, key: null, limit: null }); persist(); render(); };
       ni.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
@@ -4211,11 +4238,12 @@ const App = (function () {
     const ra = el('div', 'bg-cat-add');
     const rt = el('input'); rt.type = 'text'; rt.maxLength = 100; rt.placeholder = 'Description contains…'; rt.setAttribute('aria-label', 'Rule text');
     const rc = bgCatSelect(''); rc.setAttribute('aria-label', 'Rule category');
+    keepDraft(rt, 'bg:rule:text'); keepDraft(rc, 'bg:rule:cat');
     ra.appendChild(rt); ra.appendChild(rc);
     ra.appendChild(bgBtn('ghost', 'Add rule', () => {
       const text = bgNorm(rt.value); if (!text) { rt.focus(); return; } if (!rc.value) { rc.focus(); return; }
       if (B.rules.length >= BG_LIM.rules) { toast('That’s the most rules a budget can hold.'); return; }
-      const ex = B.rules.find(x => x.text === text); if (ex) ex.cat = rc.value; else B.rules.push({ id: bgId(), text, cat: rc.value });
+      const ex = B.rules.find(x => x.text === text); if (ex) ex.cat = rc.value; else B.rules.push({ id: bgId(), text, cat: rc.value }); rt.value = ''; dropDrafts('bg:rule:');
       const n = bgRefreshPending(bgCtx()); persist(); render(); if (n) toast('Rule applied to ' + n + ' transaction' + (n === 1 ? '' : 's') + ' in Review');
     }));
     rs.appendChild(ra);
@@ -4780,14 +4808,14 @@ const App = (function () {
     const body = el('div', 'column-body'); body.dataset.col = col.id;
     // quick add
     const qa = el('div', 'quickadd');
-    const qi = el('input'); qi.type = 'text'; qi.placeholder = '+ Add task';
+    const qi = el('input'); qi.type = 'text'; qi.placeholder = '+ Add task'; keepDraft(qi, 'col:' + col.id);
     qi.title = 'Try: Pay rent tomorrow !high #finance +project';
     const addNow = () => {
       if (!qi.value.trim()) { qi.focus(); return; }
       const p = parseQuickAdd(qi.value);
       const t = newTask(p.title, col.id); if (p.project) t.project = p.project;
       t.due = p.due; t.dueTime = p.dueTime; t.priority = p.priority; t.tags = p.tags; t.recur = p.recur || 'none'; p.tags.forEach(ensureTagColor);
-      persist(); qi.value = ''; render();
+      qi.value = ''; drafts.delete('col:' + col.id); persist(); render();
     };
     qi.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); addNow(); } };
     const addBtn = el('button', 'primary', 'Add'); addBtn.style.flex = '0 0 auto';
