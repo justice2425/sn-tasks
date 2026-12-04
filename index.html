@@ -14,7 +14,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Zl0u2lLE6wr8qbD4MrWQXRfiCzoabEFvpbDS+2+4mcA='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bpO2kBuYyEl9omAwohQpBLtKG422nj4r/yZ68WMQoxI='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Tasks</title>
@@ -790,6 +790,9 @@
   .bg-always { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; cursor: pointer; white-space: nowrap; }
   .bg-always input { width: auto; margin: 0; accent-color: var(--accent); }
   .bg-ok { min-width: 40px; min-height: 36px; font-size: 16px; padding: 4px 10px; }
+  .bg-rev-row.filed { background: color-mix(in srgb, var(--success) 7%, var(--bg)); }
+  .bg-rev-row.filed .bg-rev-sub { color: color-mix(in srgb, var(--success) 60%, var(--fg)); }
+  .bg-ok.done, .bg-ok.done:disabled { opacity: 1; color: color-mix(in srgb, var(--success) 70%, var(--fg)); border-color: color-mix(in srgb, var(--success) 70%, var(--fg)); background: transparent; cursor: default; }
   .bg-more { align-self: center; }
   /* transactions */
   .bg-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -1702,6 +1705,12 @@ const App = (function () {
     const L = data.budget.learned, hit = L.find(x => x[0] === k && x[1] === t.cat);
     if (hit) hit[2] = Math.min(1e6, hit[2] + 1); else L.push([k, t.cat, 1]);
     if (L.length > BG_LIM.learned) { L.sort((a, b) => b[2] - a[2]); L.length = BG_LIM.learned; }
+  }
+  // Take back one earlier choice (when you move a transaction to another category).
+  function bgUnlearn(t) {
+    const k = bgMerchant(t.desc); if (!k || !t.cat) return;
+    const L = data.budget.learned, i = L.findIndex(x => x[0] === k && x[1] === t.cat);
+    if (i >= 0) { if (L[i][2] > 1) L[i][2]--; else L.splice(i, 1); }
   }
   // After you file one transaction, others from the same merchant still waiting for review pick up your choice.
   function bgRefreshPending(ctx) {
@@ -3624,6 +3633,7 @@ const App = (function () {
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
   /* ---- Budget tab ---- */
+  const bgFiledNow = new Set();   // transactions filed during this visit to Review: they stay listed (marked filed) until you leave the tab
   let bgTab = 'overview', bgMonth = null, bgFilter = { acct: '', cat: '', q: '' }, bgOpenTx = null, bgShow = 150, bgImp = null, bgAdding = false, bgSetupEdit = null;
   const BG_TABS = [['overview', 'Overview'], ['review', 'Review'], ['txns', 'Transactions'], ['import', 'Import'], ['setup', 'Setup']];
   // Undo from a toast only while that change is still the latest one
@@ -3679,7 +3689,7 @@ const App = (function () {
     const tabs = el('div', 'seg pj-tabs bg-tabs'); tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', 'Budget sections');
     BG_TABS.forEach(([k, l]) => {
       const b = el('button', bgTab === k ? 'active' : null); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(bgTab === k));
-      b.textContent = l + (k === 'review' && pending ? ' (' + pending + ')' : ''); b.onclick = () => { bgTab = k; bgOpenTx = null; bgShow = 150; render(); }; tabs.appendChild(b);
+      b.textContent = l + (k === 'review' && pending ? ' (' + pending + ')' : ''); b.onclick = () => { bgTab = k; bgOpenTx = null; bgShow = 150; bgFiledNow.clear(); render(); }; tabs.appendChild(b);
     });
     wrap.appendChild(tabs);
     const body = el('div', 'bg-body');
@@ -3767,46 +3777,81 @@ const App = (function () {
 
   /* Review: what was imported, with a suggested category and why; confirm, or change it first. */
   function bgRenderReview(box) {
-    const B = data.budget, ctx = bgCtx(), list = B.txns.filter(t => !t.ok).sort((a, b) => b.date.localeCompare(a.date));
+    const B = data.budget, ctx = bgCtx();
+    // what's waiting, plus anything filed during this visit (kept in place, marked filed, so rows don't jump or vanish)
+    const list = B.txns.filter(t => !t.ok || bgFiledNow.has(t.id)).sort((a, b) => b.date.localeCompare(a.date) || (a.id < b.id ? -1 : 1));
+    const pending = list.filter(t => !t.ok);
     if (!list.length) { box.appendChild(emptyState('✅', 'All caught up', 'Nothing is waiting for review. New imports appear here with a suggested category for each transaction.')); return; }
-    const withSug = list.filter(t => t.cat).length;
+    const withSug = pending.filter(t => t.cat).length, filedHere = list.length - pending.length;
     const top = el('div', 'bg-rev-top');
-    top.appendChild(bgText('span', 'bg-rev-count', list.length + ' to review' + (withSug < list.length ? ' · ' + (list.length - withSug) + ' without a suggestion' : '')));
-    if (withSug) top.appendChild(bgBtn('primary', 'Confirm ' + (withSug === list.length ? 'all ' : '') + withSug + ' suggested', () => {
-      list.forEach(t => { if (t.cat) { t.ok = true; bgLearn(t); } }); bgRefreshPending(bgCtx()); persist(); render();
-      bgToastUndo('Confirmed ' + withSug + ' transaction' + (withSug === 1 ? '' : 's'));
+    top.appendChild(bgText('span', 'bg-rev-count', pending.length ? pending.length + ' to review' + (withSug < pending.length ? ' · ' + (pending.length - withSug) + ' without a suggestion' : '') : 'All filed'));
+    if (filedHere) top.appendChild(bgBtn('ghost', 'Hide ' + filedHere + ' filed', () => { bgFiledNow.clear(); render(); }));
+    if (withSug) top.appendChild(bgBtn('primary', 'Accept ' + (withSug === pending.length ? 'all ' : '') + withSug + ' suggested', () => {
+      pending.forEach(t => { if (t.cat) { t.ok = true; bgLearn(t); } }); bgRefreshPending(bgCtx()); persist(); render();
+      bgToastUndo('Filed ' + withSug + ' transaction' + (withSug === 1 ? '' : 's'));
     }));
     box.appendChild(top);
-    box.appendChild(bgText('p', 'pj-muted bg-hint', 'Pick a category and press ✓. Tick “Always” to make a rule, so this merchant is filed automatically from now on. Every choice also teaches the suggestions.'));
+    box.appendChild(bgText('p', 'pj-muted bg-hint', 'Choosing a category files the transaction and saves it straight away. ✓ accepts the suggestion as it is. Tick “Always” to file this merchant automatically from now on. Every choice also teaches the suggestions.'));
+    const refocus = (id, sel) => { const r = Array.from(document.querySelectorAll('.bg-rev-row')).find(x => x.dataset.id === id); const e = r && r.querySelector(sel); if (e) e.focus(); };
+    // file one transaction under a category (saved at once); changing a filed one moves it, and what was learned moves with it
+    const file = (t, cat, src) => {
+      if (t.ok && t.cat && t.cat !== cat) bgUnlearn(t);
+      const again = t.ok && t.cat === cat;
+      t.cat = cat; t.ok = true; t.src = src; if (!again) bgLearn(t);
+      bgFiledNow.add(t.id);
+      return bgRefreshPending(bgCtx());
+    };
     const rows = el('div', 'bg-rev');
     list.slice(0, bgShow).forEach(t => {
-      const r = el('div', 'bg-rev-row'); r.dataset.id = t.id;
+      const filed = t.ok, c = t.cat && ctx.catById.get(t.cat);
+      const r = el('div', 'bg-rev-row' + (filed ? ' filed' : '')); r.dataset.id = t.id;
       const info = el('div', 'bg-rev-info');
       const l1 = el('div', 'bg-rev-l1'); l1.appendChild(bgText('span', 'bg-rev-date', bgDayLabel(t.date))); l1.appendChild(bgText('span', 'bg-rev-desc', t.desc));
       info.appendChild(l1);
-      const a = bgAcct(t.acct), why = bgWhy(t, ctx);
+      const a = bgAcct(t.acct), why = filed ? 'Filed' + (c ? ' under ' + c.name : '') + (t.src === 'rule' ? ' by your rule' : '') : bgWhy(t, ctx);
       info.appendChild(bgText('div', 'pj-muted bg-rev-sub', (a ? a.name : '') + (why ? ' · ' + why : '')));
       r.appendChild(info);
       r.appendChild(bgText('span', 'bg-amt ' + (t.amt > 0 ? 'in' : 'out'), moneySigned(t.amt)));
       const act = el('div', 'bg-rev-act');
       const sel = bgCatSelect(t.cat); sel.setAttribute('aria-label', 'Category for ' + t.desc);
-      const mk = bgRuleText(t.desc);
-      const alw = el('label', 'bg-always'); const cb = el('input'); cb.type = 'checkbox'; alw.appendChild(cb); alw.appendChild(bgText('span', null, 'Always'));
-      alw.title = mk ? 'Make a rule: file every transaction containing “' + mk + '” in this category automatically' : '';
+      const mk = bgRuleText(t.desc), rule = mk ? B.rules.find(x => x.text === mk) : null;
+      const alw = el('label', 'bg-always'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!(rule && rule.cat === t.cat && t.cat);
+      alw.appendChild(cb); alw.appendChild(bgText('span', null, 'Always'));
+      alw.title = mk ? 'Rule: file every transaction containing “' + mk + '” in this category automatically' : '';
       if (!mk) alw.hidden = true;
       const ok = bgBtn('primary bg-ok', '✓', () => {
-        if (!sel.value) { sel.focus(); return; }
-        t.cat = sel.value; t.ok = true; if (t.src !== 'rule' && t.src !== 'transfer') t.src = 'manual';
-        bgLearn(t);
-        let ruled = false;
-        if (cb.checked && mk) { const ex = B.rules.find(x => x.text === mk); if (ex) ex.cat = t.cat; else if (B.rules.length < BG_LIM.rules) B.rules.push({ id: bgId(), text: mk, cat: t.cat }); ruled = true; }
-        const moved = bgRefreshPending(bgCtx()); persist(); render();
+        if (filed) return;
+        if (!t.cat) { sel.focus(); toast('Choose a category first.'); return; }
+        const moved = file(t, t.cat, t.src === 'rule' || t.src === 'transfer' ? t.src : 'manual'); persist(); render(); refocus(t.id, 'select');
+        if (moved) bgToastUndo(moved + ' similar transaction' + (moved === 1 ? '' : 's') + ' updated to match');
+      }, filed ? 'Filed' : 'Accept the suggested category for ' + t.desc);
+      if (filed) { ok.classList.remove('primary'); ok.classList.add('ghost', 'done'); ok.disabled = true; ok.title = 'Filed'; }
+      else ok.disabled = !t.cat;
+      sel.onchange = () => {
+        if (!sel.value) { sel.value = t.cat || ''; return; }
+        const moved = file(t, sel.value, 'manual');
+        // a rule for this merchant follows the new category
+        if (cb.checked && mk) { const ex = B.rules.find(x => x.text === mk); if (ex) ex.cat = t.cat; }
+        persist(); render(); refocus(t.id, 'select');
         const cn = (bgCat(t.cat) || {}).name || '';
-        if (ruled) bgToastUndo('Rule added: “' + mk + '” → ' + cn + (moved ? ' (' + moved + ' more filed)' : ''));
-        else if (moved) bgToastUndo(moved + ' similar transaction' + (moved === 1 ? '' : 's') + ' updated to match');
-      }, 'Confirm ' + t.desc);
-      ok.disabled = !t.cat;
-      sel.onchange = () => { ok.disabled = !sel.value; };
+        bgToastUndo('Filed under ' + cn + (moved ? ' · ' + moved + ' similar updated' : ''));
+      };
+      cb.onchange = () => {
+        if (!mk) return;
+        if (cb.checked) {
+          if (!t.cat) { cb.checked = false; sel.focus(); toast('Choose a category first, then tick Always.'); return; }
+          const ex = B.rules.find(x => x.text === mk);
+          if (ex) ex.cat = t.cat; else if (B.rules.length < BG_LIM.rules) B.rules.push({ id: bgId(), text: mk, cat: t.cat });
+          else { cb.checked = false; toast('That’s the most rules a budget can hold.'); return; }
+          if (!t.ok) file(t, t.cat, 'manual');
+          const moved = bgRefreshPending(bgCtx()); persist(); render(); refocus(t.id, '.bg-always input');
+          bgToastUndo('Rule added: “' + mk + '” → ' + ((bgCat(t.cat) || {}).name || '') + (moved ? ' (' + moved + ' more filed)' : ''));
+        } else {
+          B.rules = B.rules.filter(x => !(x.text === mk && x.cat === t.cat));
+          persist(); render(); refocus(t.id, '.bg-always input');
+          bgToastUndo('Rule removed: “' + mk + '”');
+        }
+      };
       act.appendChild(sel); act.appendChild(alw); act.appendChild(ok);
       r.appendChild(act);
       rows.appendChild(r);
