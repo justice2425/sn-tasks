@@ -14,7 +14,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FzTpaKgGEQgzvOdCxT9rL+HFJ0h1Ml8/MRbARry5a2c='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Zl0u2lLE6wr8qbD4MrWQXRfiCzoabEFvpbDS+2+4mcA='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; img-src data: blob: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Tasks</title>
@@ -1802,6 +1802,195 @@ const App = (function () {
       out.push({ date, amt, desc: desc.slice(0, 300) || '(no description)', fitid: '', bankCat: m.cat >= 0 ? String(r[m.cat] || '').slice(0, 80) : '' });
     });
     return { rows: out, bad };
+  }
+  /* ---- Other files banks hand out as "Excel" or "text", turned into rows of cells for the same column guessing as CSV ---- */
+  // Text in whatever encoding the bank used: UTF-8, UTF-16 (with or without a byte-order mark) or Windows-1252.
+  function bgDecode(u8) {
+    if (u8[0] === 0xFF && u8[1] === 0xFE) return new TextDecoder('utf-16le').decode(u8.subarray(2));
+    if (u8[0] === 0xFE && u8[1] === 0xFF) return new TextDecoder('utf-16be').decode(u8.subarray(2));
+    const m = Math.min(u8.length, 400); let z = 0;
+    for (let i = 1; i < m; i += 2) if (u8[i] === 0) z++;
+    if (m >= 20 && z > m * 0.4) return new TextDecoder('utf-16le').decode(u8);   // UTF-16 without a byte-order mark
+    const t = new TextDecoder('utf-8').decode(u8);
+    if (t.indexOf('�') >= 0) { try { return new TextDecoder('windows-1252').decode(u8); } catch (e) { /* keep UTF-8 */ } }
+    return t;
+  }
+  const bgCellText = (s) => String(s).replace(/\s+/g, ' ').trim().slice(0, 1000);
+  // A web-page table saved with an .xls name. DOMParser builds an inert document: nothing in it runs or loads.
+  function readHtmlTable(text) {
+    const doc = new DOMParser().parseFromString(text, 'text/html'), rows = [];
+    for (const tr of doc.querySelectorAll('tr')) {
+      if (rows.length > BG_LIM.importRows + 50) break;
+      const r = Array.from(tr.children).filter(c => c.tagName === 'TD' || c.tagName === 'TH').slice(0, 60).map(c => bgCellText(c.textContent));
+      if (r.some(Boolean)) rows.push(r);
+    }
+    return rows;
+  }
+  // Excel 2003 XML ("SpreadsheetML"). Files declaring a DOCTYPE or entities are refused, so entity tricks can't stall the parser.
+  function readSpreadsheetXml(text) {
+    if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw new Error('doctype');
+    const doc = new DOMParser().parseFromString(text, 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) throw new Error('xml');
+    const ws = doc.getElementsByTagNameNS('*', 'Worksheet')[0]; if (!ws) return [];
+    const rows = [];
+    for (const row of ws.getElementsByTagNameNS('*', 'Row')) {
+      if (rows.length > BG_LIM.importRows + 50) break;
+      const r = []; let col = 0;
+      for (const cell of row.getElementsByTagNameNS('*', 'Cell')) {
+        const ix = parseInt(cell.getAttributeNS('urn:schemas-microsoft-com:office:spreadsheet', 'Index') || cell.getAttribute('ss:Index'), 10);
+        if (ix > 0 && ix <= 60) col = ix - 1;
+        if (col >= 60) break;
+        const dataEl = cell.getElementsByTagNameNS('*', 'Data')[0];
+        r[col++] = dataEl ? bgCellText(dataEl.textContent) : '';
+      }
+      const dense = Array.from(r, v => v || '');
+      if (dense.some(Boolean)) rows.push(dense);
+    }
+    return rows;
+  }
+  /* Old-style Excel (.xls): a "compound file" (a small file system inside the file) holding a Workbook stream of BIFF records.
+     Reads the first worksheet's text, numbers and dates. Every offset is bounds-checked and every chain is loop-checked,
+     so a damaged or hostile file ends in an error message, never a hang. */
+  function readXls(u8) {
+    const n = u8.length, dv = new DataView(u8.buffer, u8.byteOffset, n);
+    const bad = (why) => { const e = new Error(why || 'xls'); e.xls = why || 'damaged'; throw e; };
+    const U16 = (o) => (o >= 0 && o + 2 <= n) ? dv.getUint16(o, true) : bad();
+    const U32 = (o) => (o >= 0 && o + 4 <= n) ? dv.getUint32(o, true) : bad();
+    if (n < 1024) bad();
+    const shift = U16(30); if (shift !== 9 && shift !== 12) bad();
+    const ss = 1 << shift, mshift = U16(32); if (mshift !== 6) bad();
+    const ms = 1 << mshift, nSec = Math.floor(n / ss) - 1, END = 0xFFFFFFFA;
+    const off = (s) => (s + 1) * ss;
+    const nFat = U32(44), dirStart = U32(48), cutoff = U32(56), mfStart = U32(60), nMf = U32(64), difStart = U32(68), nDif = U32(72);
+    if (nFat < 1 || nFat > nSec || nDif > nSec || nMf > nSec) bad();
+    const fatSecs = [];
+    for (let i = 0; i < 109 && fatSecs.length < nFat; i++) fatSecs.push(U32(76 + i * 4));
+    for (let d = difStart, k = 0; fatSecs.length < nFat && d < END; k++) {
+      if (k > nDif || d >= nSec) bad();
+      const o = off(d);
+      for (let i = 0; i < ss / 4 - 1 && fatSecs.length < nFat; i++) fatSecs.push(U32(o + i * 4));
+      d = U32(o + ss - 4);
+    }
+    if (fatSecs.length < nFat) bad();
+    const fat = new Uint32Array(nFat * ss / 4);
+    fatSecs.forEach((s, j) => { if (s >= nSec) bad(); const o = off(s); for (let i = 0; i < ss / 4; i++) fat[j * ss / 4 + i] = U32(o + i * 4); });
+    const chain = (start, table, limit) => {
+      const out = [], seen = new Set();
+      for (let s = start; s < END; s = table[s]) { if (s >= table.length || s >= limit || seen.has(s)) bad(); seen.add(s); out.push(s); }
+      return out;
+    };
+    const readBig = (start, size) => {
+      const secs = chain(start, fat, nSec), len = Math.min(size, secs.length * ss), out = new Uint8Array(len);
+      secs.forEach((s, i) => { const take = Math.min(ss, len - i * ss); if (take > 0) { const o = off(s); if (o + take > n) bad(); out.set(u8.subarray(o, o + take), i * ss); } });
+      return out;
+    };
+    const dirBytes = readBig(dirStart, nSec * ss), dd = new DataView(dirBytes.buffer), entries = [];
+    for (let p = 0; p + 128 <= dirBytes.length && entries.length < 4096; p += 128) {
+      const nl = Math.min(64, dd.getUint16(p + 64, true)); let name = '';
+      for (let i = 0; i + 1 < nl - 1; i += 2) name += String.fromCharCode(dd.getUint16(p + i, true));
+      entries.push({ name, type: dirBytes[p + 66], start: dd.getUint32(p + 116, true), size: dd.getUint32(p + 120, true) });
+    }
+    const root = entries.find(e => e.type === 5), book = entries.find(e => e.type === 2 && /^(workbook|book)$/i.test(e.name));
+    if (!book) bad();
+    if (book.size > n) bad();
+    let wb;
+    if (book.size < cutoff && root && root.size > 0) {   // small streams live in the "mini stream", in 64-byte pieces
+      if (root.size > n) bad();
+      const mini = readBig(root.start, root.size), mfBytes = readBig(mfStart, nMf * ss), mf = new Uint32Array(mfBytes.length >> 2);
+      for (let i = 0; i < mf.length; i++) mf[i] = new DataView(mfBytes.buffer).getUint32(i * 4, true);
+      const secs = chain(book.start, mf, Math.floor(mini.length / ms)); wb = new Uint8Array(Math.min(book.size, secs.length * ms));
+      secs.forEach((s, i) => { const take = Math.min(ms, wb.length - i * ms); if (take > 0) wb.set(mini.subarray(s * ms, s * ms + take), i * ms); });
+    } else wb = readBig(book.start, book.size);
+    return readBiff(wb);
+  }
+  function readBiff(wb) {
+    const L = wb.length, W = new DataView(wb.buffer, wb.byteOffset, L);
+    const bad = (why) => { const e = new Error(why || 'biff'); e.xls = why || 'damaged'; throw e; };
+    const latin = (a, b) => { let s = ''; for (let i = a; i < b; i++) s += String.fromCharCode(wb[i]); return s; };
+    const utf16 = (a, cch) => { let s = ''; for (let i = 0; i < cch; i++) s += String.fromCharCode(W.getUint16(a + i * 2, true)); return s; };
+    // a string that isn't split across records (cell labels, number formats)
+    const xlString = (p, end, biff5) => {
+      if (p + 2 > end) return '';
+      const cch = W.getUint16(p, true);
+      if (biff5) return latin(p + 2, Math.min(end, p + 2 + cch));
+      if (p + 3 > end) return '';
+      const fl = wb[p + 2], hi = fl & 1; let q = p + 3;
+      if (fl & 8) q += 2; if (fl & 4) q += 4;
+      const c = Math.max(0, Math.min(cch, Math.floor((end - q) / (hi ? 2 : 1))));
+      return hi ? utf16(q, c) : latin(q, q + c);
+    };
+    let pos = 0, biff5 = false, inSheet = false, date1904 = false, done = false;
+    const sst = [], fmts = new Map(), xfFmt = [], rows = new Map(); let lastFormula = null, recCount = 0;
+    const BUILTIN_DATE = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 45, 46, 47]);
+    const isDateXf = (ixfe) => { const f = xfFmt[ixfe]; if (f === undefined) return false; if (BUILTIN_DATE.has(f)) return true;
+      const s = fmts.get(f); if (!s) return false; const t = s.replace(/"[^"]*"|\[[^\]]*\]|\\./g, ''); return /[dy]/i.test(t) || /m{3,}/i.test(t); };
+    const put = (r, c, v) => { if (r > BG_LIM.importRows + 50 || c >= 60) return; let row = rows.get(r); if (!row) { if (rows.size > BG_LIM.importRows + 50) return; rows.set(r, row = []); } row[c] = bgCellText(v); };
+    const numText = (v, ixfe) => {
+      if (!Number.isFinite(v)) return '';
+      if (isDateXf(ixfe) && v > 0 && v < 2958466) { const ms = Date.UTC(date1904 ? 1904 : 1899, date1904 ? 0 : 11, date1904 ? 1 : 30) + Math.floor(v) * 86400000; return new Date(ms).toISOString().slice(0, 10); }
+      return String(Math.round(v * 100) / 100);
+    };
+    const rk = (x) => { let v; if (x & 2) v = x >> 2; else { const b = new DataView(new ArrayBuffer(8)); b.setUint32(4, x & 0xFFFFFFFC, true); v = b.getFloat64(0, true); } return (x & 1) ? v / 100 : v; };
+    // the shared-string table, which may continue over CONTINUE records (each continuation restarts its characters with a flags byte)
+    const readSst = (segs) => {
+      let si = 0, p = segs[0][0] + 8; const total = Math.min(W.getUint32(segs[0][0] + 4, true), 1000000);
+      const segEnd = () => segs[si][0] + segs[si][1];
+      const next = () => { si++; if (si >= segs.length) return false; p = segs[si][0]; return true; };
+      const byte = () => { while (p >= segEnd()) if (!next()) bad(); return wb[p++]; };
+      const u16 = () => byte() | (byte() << 8), u32 = () => (u16() | (u16() << 16)) >>> 0;
+      const skip = (k) => { while (k > 0) { if (p >= segEnd() && !next()) bad(); const t = Math.min(k, segEnd() - p); p += t; k -= t; } };
+      for (let i = 0; i < total; i++) {
+        if (p >= segEnd() && si === segs.length - 1) break;
+        const cch = u16(), fl = byte(); let hi = fl & 1, runs = 0, ext = 0;
+        if (fl & 8) runs = u16(); if (fl & 4) ext = u32();
+        let s = '', left = cch;
+        while (left > 0) {
+          if (p >= segEnd()) { if (!next()) bad(); hi = wb[p++] & 1; }
+          const avail = Math.floor((segEnd() - p) / (hi ? 2 : 1)), take = Math.min(left, avail);
+          if (take <= 0 && !(p >= segEnd())) bad();
+          if (s.length < 1000) s += hi ? utf16(p, Math.min(take, 1000)) : latin(p, p + Math.min(take, 1000));
+          p += take * (hi ? 2 : 1); left -= take;
+        }
+        skip(runs * 4 + ext); sst.push(s);
+      }
+    };
+    while (pos + 4 <= L && !done) {
+      const type = W.getUint16(pos, true), len = W.getUint16(pos + 2, true), d = pos + 4, end = d + len;
+      if (end > L) break;
+      if (++recCount > 3000000) bad();
+      if (type === 0x0809 || type === 0x0409 || type === 0x0209 || type === 0x0009) {          // BOF
+        const vers = len >= 2 ? W.getUint16(d, true) : 0, dt = len >= 4 ? W.getUint16(d + 2, true) : 0;
+        if (type !== 0x0809) bad('old');              // Excel 2–4 files: too old to read here
+        biff5 = vers === 0x0500;                       // Excel 5 / 95 (no shared strings); 0x0600 is Excel 97 and later
+        inSheet = dt === 0x0010;
+      } else if (type === 0x002F) bad('password');                                                // FILEPASS: encrypted
+      else if (type === 0x000A) { if (inSheet) { inSheet = false; if (rows.size) done = true; } }  // EOF: stop after the first sheet with cells
+      else if (!inSheet) {
+        if (type === 0x0022 && len >= 2) date1904 = W.getUint16(d, true) === 1;                     // DATEMODE
+        else if (type === 0x041E && len >= 3) fmts.set(W.getUint16(d, true), (biff5 ? latin(d + 3, Math.min(end, d + 3 + wb[d + 2])) : xlString(d + 2, end, false)).slice(0, 200));   // FORMAT
+        else if (type === 0x00E0 && len >= 4) xfFmt.push(W.getUint16(d + 2, true));                  // XF
+        else if (type === 0x00FC && len >= 8 && !biff5) {                                           // SST (+ CONTINUE)
+          const segs = [[d, len]]; let q = end;
+          while (q + 4 <= L && W.getUint16(q, true) === 0x003C) { const cl = W.getUint16(q + 2, true); if (q + 4 + cl > L) break; segs.push([q + 4, cl]); q += 4 + cl; }
+          readSst(segs);
+        }
+      } else if (len >= 6) {
+        const r = W.getUint16(d, true), c = W.getUint16(d + 2, true), ixfe = W.getUint16(d + 4, true);
+        if (type === 0x00FD && len >= 10) { const k = W.getUint32(d + 6, true); put(r, c, k < sst.length ? sst[k] : ''); }          // LABELSST
+        else if (type === 0x0204 || type === 0x00D6) put(r, c, xlString(d + 6, end, biff5));                                     // LABEL, RSTRING
+        else if (type === 0x0203 && len >= 14) put(r, c, numText(W.getFloat64(d + 6, true), ixfe));                              // NUMBER
+        else if (type === 0x027E && len >= 10) put(r, c, numText(rk(W.getUint32(d + 6, true)), ixfe));                           // RK
+        else if (type === 0x00BD && len >= 6) {                                                                                 // MULRK
+          for (let q = d + 4, cc = c; q + 6 <= end - 2; q += 6, cc++) put(r, cc, numText(rk(W.getUint32(q + 2, true)), W.getUint16(q, true)));
+        } else if (type === 0x0006 && len >= 14) {                                                                              // FORMULA: its cached result
+          lastFormula = null;
+          if (W.getUint16(d + 12, true) === 0xFFFF) { const kind = wb[d + 6]; if (kind === 0) lastFormula = [r, c]; else if (kind === 1) put(r, c, wb[d + 8] ? 'TRUE' : 'FALSE'); }
+          else put(r, c, numText(W.getFloat64(d + 6, true), ixfe));
+        } else if (type === 0x0207 && lastFormula) { put(lastFormula[0], lastFormula[1], xlString(d, end, biff5)); lastFormula = null; }   // STRING
+      } else if (type === 0x0207 && lastFormula) { put(lastFormula[0], lastFormula[1], xlString(d, end, biff5)); lastFormula = null; }
+      pos = end;
+    }
+    return Array.from(rows.keys()).sort((a, b) => a - b).map(k => Array.from(rows.get(k), v => v || '')).filter(r => r.some(Boolean));
   }
   // OFX / QFX / QBO (the files Quicken and QuickBooks read): one <STMTTRN> block per transaction.
   function parseOFX(text) {
@@ -3721,11 +3910,11 @@ const App = (function () {
     const row = el('div', 'bg-imp-row'); row.appendChild(bgText('span', 'bg-field-l', 'Account')); row.appendChild(ac);
     row.appendChild(bgBtn('linkbtn', '+ New account', () => { bgTab = 'setup'; bgSetupEdit = 'new'; render(); }));
     step.appendChild(row);
-    const fin = el('input'); fin.type = 'file'; fin.accept = '.csv,.ofx,.qfx,.qbo,.txt,text/csv'; fin.hidden = true; fin.tabIndex = -1; fin.setAttribute('aria-hidden', 'true');
+    const fin = el('input'); fin.type = 'file'; fin.accept = '.csv,.ofx,.qfx,.qbo,.xls,.txt,.xml,.htm,.html,text/csv'; fin.hidden = true; fin.tabIndex = -1; fin.setAttribute('aria-hidden', 'true');
     const msg = el('div', 'bg-msg'); msg.setAttribute('role', 'status'); msg.setAttribute('aria-live', 'polite');
     const drop = el('div', 'bg-drop');
     drop.appendChild(bgText('div', 'bg-drop-t', 'Choose a statement file'));
-    drop.appendChild(bgText('div', 'pj-muted', 'CSV, OFX, QFX or QBO, as downloaded from your bank or card website. PDF statements aren’t supported yet.'));
+    drop.appendChild(bgText('div', 'pj-muted', 'CSV, OFX, QFX, QBO or Excel (.xls), as downloaded from your bank or card website. PDF statements aren’t supported yet.'));
     const pick = bgBtn('primary', 'Choose file…', () => fin.click()); drop.appendChild(pick);
     drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('over'); };
     drop.ondragleave = () => drop.classList.remove('over');
@@ -3757,29 +3946,46 @@ const App = (function () {
     const rd = new FileReader();
     rd.onerror = () => say('Couldn’t read that file.');
     rd.onload = () => {
-      const text = String(rd.result || '');
-      if (/^%PDF/.test(text)) { say('That’s a PDF. PDF statements aren’t supported yet: look for a “Download transactions” option with CSV, OFX or QFX on your bank’s website.'); return; }
-      if (/^PK\u0003\u0004/.test(text)) { say('That looks like an Excel file. Open it and save it as CSV, then import the CSV.'); return; }
+      const u8 = new Uint8Array(rd.result || new ArrayBuffer(0));
+      const starts = (...b) => b.every((x, i) => u8[i] === x);
       const acct = bgAcct(acctId); if (!acct) { say('Pick an account first.'); return; }
       const name = String(file.name || 'statement').slice(0, 200);
-      if (/<OFX>|OFXHEADER/i.test(text.slice(0, 4000))) {
-        const o = parseOFX(text);
-        if (!o.rows.length) { say('No transactions found in that file.'); return; }
-        bgImp = { kind: 'ofx', acct: acct.id, name, rows: o.rows, bad: o.bad.length, balance: o.balance, balDate: o.balDate };
+      if (starts(0x25, 0x50, 0x44, 0x46)) { say('That’s a PDF. PDF statements aren’t supported yet: look for a “Download transactions” or “Download account activity” option with CSV, QFX or Excel on your bank’s website.'); return; }
+      if (starts(0x50, 0x4B, 0x03, 0x04)) { say('That’s a newer Excel file (.xlsx). Open it and save it as CSV, then import the CSV.'); return; }
+      let rows = null;
+      if (starts(0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1)) {   // old-style Excel (.xls)
+        try { rows = readXls(u8); }
+        catch (e) { say(e.xls === 'password' ? 'That Excel file is password-protected. Open it, save a copy without the password (or as CSV), then import that.'
+          : e.xls === 'old' ? 'That Excel file is in a very old format. Open it and save it as CSV, then import the CSV.'
+          : 'Couldn’t read that Excel file. Open it and save it as CSV, then import the CSV.'); return; }
       } else {
-        const rows = parseCSV(text);
-        if (rows.length < 1) { say('That file looks empty.'); return; }
-        const g = bgGuessCsv(rows), saved = acct.csvMap && acct.csvMap.sig && acct.csvMap.sig === g.sig ? acct.csvMap : null;
-        const map = saved ? { date: saved.date, desc: saved.desc, amount: saved.amount, debit: saved.debit, credit: saved.credit, cat: saved.cat } : g.map;
-        bgImp = { kind: 'csv', acct: acct.id, name, names: g.names, body: g.body, sig: g.sig, map, dates: saved ? saved.dates : g.dates, flip: saved ? saved.flip : false, remembered: !!saved };
-        if (!saved && acct.type === 'credit' && map.amount >= 0) {
-          // card statements often list purchases as positive numbers; if most amounts are positive, flip them
-          const r0 = bgCsvRows(bgImp).rows; if (r0.length && r0.filter(r => r.amt > 0).length / r0.length > 0.6) bgImp.flip = true;
+        const text = bgDecode(u8), head = text.slice(0, 4000);
+        if (/<OFX>|OFXHEADER/i.test(head)) {
+          const o = parseOFX(text);
+          if (!o.rows.length) { say('No transactions found in that file.'); return; }
+          bgImp = { kind: 'ofx', acct: acct.id, name, rows: o.rows, bad: o.bad.length, balance: o.balance, balDate: o.balDate };
+          render(); return;
         }
+        try {
+          if (/urn:schemas-microsoft-com:office:spreadsheet/i.test(text.slice(0, 20000)) && /<\?xml|<Workbook/i.test(head)) rows = readSpreadsheetXml(text);   // Excel 2003 XML
+          else if (/<(table|html)[\s>]|<!doctype html/i.test(head)) rows = readHtmlTable(text);                                                         // a web page saved as .xls
+        } catch (e) { say('Couldn’t read that file. If it opens in Excel or Numbers, save it as CSV and import that.'); return; }
+        if (!rows) {
+          if ((head.match(/[\u0000-\u0008\u000E-\u001F\uFFFD]/g) || []).length > 40) { say('That doesn’t look like a statement file. Use CSV, OFX, QFX, QBO or Excel (.xls).'); return; }
+          rows = parseCSV(text);
+        }
+      }
+      if (!rows.length) { say('That file looks empty.'); return; }
+      const g = bgGuessCsv(rows), saved = acct.csvMap && acct.csvMap.sig && acct.csvMap.sig === g.sig ? acct.csvMap : null;
+      const map = saved ? { date: saved.date, desc: saved.desc, amount: saved.amount, debit: saved.debit, credit: saved.credit, cat: saved.cat } : g.map;
+      bgImp = { kind: 'csv', acct: acct.id, name, names: g.names, body: g.body, sig: g.sig, map, dates: saved ? saved.dates : g.dates, flip: saved ? saved.flip : false, remembered: !!saved };
+      if (!saved && acct.type === 'credit' && map.amount >= 0) {
+        // card statements often list purchases as positive numbers; if most amounts are positive, flip them
+        const r0 = bgCsvRows(bgImp).rows; if (r0.length && r0.filter(r => r.amt > 0).length / r0.length > 0.6) bgImp.flip = true;
       }
       render();
     };
-    rd.readAsText(file);
+    rd.readAsArrayBuffer(file);
   }
   function bgRenderImportPreview(box) {
     const B = data.budget, imp = bgImp, acct = bgAcct(imp.acct);
@@ -3832,7 +4038,7 @@ const App = (function () {
       wrap.appendChild(bgText('p', 'pj-muted', 'Money out should show with a minus sign. If it doesn’t, ' + (imp.kind === 'csv' ? 'tick “Flip signs”.' : 'tell me which bank this is from.')));
     }
     const acts = el('div', 'bg-ed-acts');
-    const go = bgBtn('primary', dd.fresh.length ? 'Import ' + dd.fresh.length + ' transaction' + (dd.fresh.length === 1 ? '' : 's') : 'Nothing new to import', () => bgCommitImport(dd));
+    const go = bgBtn('primary', dd.fresh.length ? 'Import ' + dd.fresh.length + ' transaction' + (dd.fresh.length === 1 ? '' : 's') : parsed.rows.length ? 'Nothing new to import' : 'Nothing to import', () => bgCommitImport(dd));
     go.disabled = !dd.fresh.length || B.txns.length + dd.fresh.length > BG_LIM.txns;
     acts.appendChild(go); acts.appendChild(bgBtn('ghost', 'Cancel', () => { bgImp = null; render(); }));
     wrap.appendChild(acts);
