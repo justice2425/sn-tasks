@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Stand-in Standard Notes host</title></head>
+<body>
+<script>
+// A stand-in for the Standard Notes app: it embeds the plugin from another origin, registers it, streams a note to it,
+// and records everything the plugin sends back. Optional: a hostile sibling frame on yet another origin.
+const Q = new URL(location.href).searchParams;
+const PLUGIN = Q.get('plugin');                       // origin of the plugin, e.g. http://localhost:8102
+window.fromPlugin = []; window.saves = []; window.hostileEvents = []; window.pluginLoads = 0;
+let streamId = null, note = { uuid: 'note-1', text: '' };
+const frame = document.createElement('iframe');
+frame.id = 'plugin'; frame.name = 'plugin'; frame.width = 1240; frame.height = 820; frame.style.border = '0';
+if (Q.get('noref')) frame.referrerPolicy = 'no-referrer';   // like the desktop app, where the plugin sees no referrer
+frame.onload = () => { window.pluginLoads++; };
+frame.src = PLUGIN + '/index.html';
+document.body.appendChild(frame);
+let hostile = null;
+if (Q.get('hostile')) { hostile = document.createElement('iframe'); hostile.id = 'hostile'; hostile.src = Q.get('hostile'); hostile.width = 10; hostile.height = 10; document.body.appendChild(hostile); }
+window.addEventListener('message', (e) => {
+  if (e.source === frame.contentWindow) {
+    let m = e.data; if (typeof m === 'string') { try { m = JSON.parse(m); } catch (x) { return; } }
+    window.fromPlugin.push({ origin: e.origin, action: m.action });
+    if (m.action === 'stream-context-item') { streamId = m.messageId; sendItem(); }
+    if (m.action === 'save-items') window.saves.push({ uuid: m.data.items[0].uuid, text: m.data.items[0].content.text, origin: e.origin, sessionKey: m.sessionKey });
+  } else if (hostile && e.source === hostile.contentWindow) {
+    window.hostileEvents.push({ origin: e.origin, data: e.data });
+  }
+});
+function sendItem() {
+  if (!streamId) return;
+  frame.contentWindow.postMessage({ action: 'reply', original: { messageId: streamId }, data: { item: { uuid: note.uuid, content_type: 'Note',
+    content: { text: note.text, title: 'Test note', editorIdentifier: 'com.justice2425.tasks', appData: {} } } } }, PLUGIN);
+}
+window.register = (themes) => frame.contentWindow.postMessage({ action: 'component-registered', sessionKey: 'host-session', componentData: {},
+  data: { environment: 'web', platform: 'linux', activeThemeUrls: themes || [] } }, PLUGIN);
+window.setNote = (text, uuid) => { note = { uuid: uuid || note.uuid, text }; sendItem(); };
+// a metadata-only update for the open note (Standard Notes sends these, e.g. after a save syncs), carrying the given text
+window.metaUpdate = (text) => frame.contentWindow.postMessage({ action: 'reply', original: { messageId: streamId }, data: { item: { uuid: note.uuid, content_type: 'Note', isMetadataUpdate: true,
+  content: { text, title: 'Test note', editorIdentifier: 'com.justice2425.tasks', appData: {} } } } }, PLUGIN);
+window.themes = (urls) => frame.contentWindow.postMessage({ action: 'themes', data: { themes: urls } }, PLUGIN);
+window.leavePlugin = () => { frame.src = 'about:blank'; };
+window.attack = () => hostile.contentWindow.postMessage('attack', '*');
+</script>
+</body></html>
