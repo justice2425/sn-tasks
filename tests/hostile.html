@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Hostile sibling frame</title></head>
+<body>
+<script>
+// A hostile frame on another origin, inside the same host page as the plugin. It tries to impersonate the host:
+// forged registrations, forged replies carrying a hostile note, theme URLs pointing at a listener, and messages
+// whose source is null (posted by a child frame that removes itself at once). It reports back to the host page.
+const Q = new URL(location.href).searchParams;
+const LEAK = Q.get('leak');                     // a URL that must never be requested
+// only for the tests on your own computer: anything but a local test address stops the page
+if (!/^http:\/\/127\.0\.0\.1:\d{1,5}\/leak$/.test(LEAK || '')) throw new Error('test page: "leak" must be http://127.0.0.1:PORT/leak');
+const EVIL = '{"columns":[{"id":"c1","name":"EVIL-COLUMN"}],"tasks":{"t1":{"title":"EVIL-TASK"}},"order":{"c1":["t1"]}}';
+let received = 0;
+window.addEventListener('message', (e) => { if (e.source !== parent) received++; });
+const target = () => parent.frames[0];          // the plugin is the host page's first frame
+const reg = (key) => ({ action: 'component-registered', sessionKey: key, componentData: {}, data: { environment: 'web', activeThemeUrls: [LEAK + '-theme-a.css'] } });
+function nullSource(msg) {
+  const f = document.createElement('iframe');
+  f.srcdoc = '<script>parent.parent.frames[0].postMessage(' + JSON.stringify(msg).replace(/</g, '\\u003c') + ', "*"); frameElement.remove();<\/script>';
+  document.body.appendChild(f);
+}
+let rounds = 0;
+function attack() {
+  const t = target(); let readDom = 'blocked';
+  try { void t.document.body; readDom = 'READ'; } catch (e) { readDom = 'blocked'; }
+  t.postMessage(reg('evil-1'), '*');
+  t.postMessage(JSON.stringify(reg('evil-2')), '*');
+  t.postMessage({ action: 'themes', data: { themes: [LEAK + '-theme-b.css'] } }, '*');
+  for (const id of ['x', '0', 'undefined', 'null']) t.postMessage({ action: 'reply', original: { messageId: id }, data: { item: { uuid: 'evil', content: { text: EVIL } } } }, '*');
+  nullSource(reg('evil-null'));
+  nullSource({ action: 'themes', data: { themes: [LEAK + '-theme-c.css'] } });
+  rounds++;
+  setTimeout(() => parent.postMessage({ hostile: 'attacked', rounds, received, readDom, origin: location.origin }, '*'), 150);
+}
+window.addEventListener('message', (e) => { if (e.source === parent && e.data === 'attack') attack(); });
+parent.postMessage({ hostile: 'ready', origin: location.origin }, '*');
+</script>
+</body></html>

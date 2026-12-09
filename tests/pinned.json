@@ -1,0 +1,28 @@
+{
+  "_note": "SHA-256 (first 16 hex) of each reviewed function, whitespace collapsed. Update only after reviewing a change: node run.mjs --print-pins",
+  "reviewed": "1.42.0",
+  "functions": {
+    "escapeHtml": "3f2b304071236bd1",
+    "escapeAttr": "744da83dc2ea1ea4",
+    "safeUrl": "90040a8712af556c",
+    "renderMarkdown": "6b674854dfff6971",
+    "icon": "e4c9c7abdb74df4b",
+    "el": "6811ffab59f6e2e9",
+    "elH": "7942fb4061a10c50",
+    "fileDataUri": "68466e79ff605db2",
+    "fileDownloadUri": "5b21957947dcf766",
+    "safeFileName": "1568dd1f7a659115",
+    "isAllowedThemeUrl": "70717468784c6906",
+    "activateThemes": "5d3271cb28e271ac",
+    "readHtmlTable": "b682e347381a7ec5",
+    "readSpreadsheetXml": "4ecc9924a926f63e",
+    "post": "82d63faa3fe4309a",
+    "listen": "edd51abfaf11eec6",
+    "handle": "f688db2ddaa3e6dc",
+    "hexOr": "7030b019e9da035c",
+    "save": "feb7d2fc50e72416",
+    "flush": "562a9ff019a163de",
+    "saveOut": "5d0ee382d58b2a22",
+    "persist": "1b592730242ae295"
+  }
+}
