@@ -1,22 +1,28 @@
 # Versioned releases for the Tasks Standard Notes extension.
 #
 # How to cut a release: bump "version" in BOTH ext.json and package.json, and point
-# ext.json's download_url at the matching tag, then commit to main. Example for 1.27.1:
-#   "version": "1.27.1"
-#   "download_url": "https://github.com/justice2425/sn-tasks/archive/refs/tags/v1.27.1.zip"
-# This workflow then checks the files and creates the git tag v1.27.1 plus a GitHub Release.
+# ext.json's download_url at the matching tag, then commit to main. Example for 1.42.0:
+#   "version": "1.42.0"
+#   "download_url": "https://github.com/justice2425/sn-tasks/archive/refs/tags/v1.42.0.zip"
+# This workflow then checks the files, runs the security tests (the tests folder), and only if both pass creates the
+# git tag v1.42.0 and a GitHub Release whose notes list the SHA-256 of the released files.
 # Standard Notes desktop polls latest_url (ext.json), sees the new version, and installs the
-# zip GitHub auto-generates for that tag. Web/mobile keep loading index.html from GitHub Pages.
+# zip GitHub auto-generates for that tag. Web/mobile load index.html from GitHub Pages.
+#
+# GitHub Pages: if Settings → Pages → Source is "GitHub Actions", the "pages" job below publishes the released files
+# (the tag's index.html, ext.json, package.json and README.md), so web and mobile also get only tested releases. While
+# the source is "Deploy from a branch", Pages publishes main by itself and the "pages" job does nothing.
+# The separate workflow pages-check.yml compares the live site with the latest release every day.
 #
 # Security: turn on Settings → Releases → "Enable release immutability" so a published
-# release's tag can't be moved or deleted (i.e. v1.27.1 always means the same code).
+# release's tag can't be moved or deleted (i.e. v1.42.0 always means the same code).
 
 name: Release
 
 on:
   push:
     branches: [main]
-    paths: [ext.json, package.json, index.html, .github/workflows/release.yml]
+    paths: [ext.json, package.json, index.html, README.md, .github/workflows/release.yml, 'tests/**']
   pull_request:
   workflow_dispatch:
 
@@ -24,12 +30,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: release
-  cancel-in-progress: false
+  # Pull requests get a group of their own, so they can never hold up or cancel a release.
+  # Runs started by hand on another branch get their own group too.
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || (github.ref == 'refs/heads/main' && 'release' || format('branch-{0}', github.ref)) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       version: ${{ steps.validate.outputs.version }}
     steps:
@@ -77,14 +86,15 @@ jobs:
               if f"'sha256-{digest}'" not in csp.group(1):
                   errors.append(f"CSP script hash is stale: update script-src to 'sha256-{digest}'")
 
-          # Warn (don't fail) if index.html changed but the version wasn't bumped:
-          # desktop users would keep the old copy until the next version bump.
+          # If this version's tag already exists, it must hold exactly these files. Otherwise either the version
+          # wasn't bumped (bump it), or someone tagged code that these checks and tests never saw.
           tag = f"v{version}"
           if subprocess.run(["git", "rev-parse", "-q", "--verify", f"refs/tags/{tag}"],
                             capture_output=True).returncode == 0:
-              if subprocess.run(["git", "diff", "--quiet", tag, "HEAD", "--", "index.html"]).returncode != 0:
-                  print(f"::warning::index.html differs from release {tag} but the version was not bumped; "
-                        "desktop users will not receive this change until you bump the version.")
+              for f in ("index.html", "ext.json", "package.json"):
+                  if subprocess.run(["git", "diff", "--quiet", tag, "HEAD", "--", f]).returncode != 0:
+                      errors.append(f"{f} differs from release {tag}, but the version is still {version}. Bump the "
+                                    "version in ext.json and package.json (and download_url) so the change is tested and released.")
 
           for e in errors:
               print(f"::error::{e}")
@@ -94,10 +104,37 @@ jobs:
               f.write(f"version={version}\n")
           print(f"OK: version {version}")
 
+  test:
+    # The security tests in the tests folder: static checks of the code, then the real page in a browser with hostile
+    # notes, files, themes and frames. A release is only made if every check passes.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+
+      - name: Install the test tools (the exact versions and checksums in tests/package-lock.json)
+        working-directory: tests
+        run: npm ci --ignore-scripts
+
+      - name: Install the test browser
+        working-directory: tests
+        run: ./node_modules/.bin/playwright install --with-deps chromium
+
+      - name: Run the security tests
+        working-directory: tests
+        run: npm test
+
   release:
-    needs: check
+    needs: [check, test]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write # create the tag and the GitHub Release
     env:
@@ -113,18 +150,96 @@ jobs:
         run: |
           tag="v${VERSION}"
           if git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
-            echo "Release ${tag} already exists; nothing to do."
-            exit 0
+            # An existing tag must hold exactly the files that were just checked and tested.
+            for f in index.html ext.json package.json; do
+              if ! git diff --quiet "${tag}" "${GITHUB_SHA}" -- "$f"; then
+                echo "::error::Tag ${tag} already exists, but its ${f} is not the file that was just tested. Nothing was released. If the tag was made by mistake, delete it; otherwise bump the version."
+                exit 1
+              fi
+            done
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "Release ${tag} already exists and holds the tested files; nothing to do."
+              exit 0
+            fi
+            echo "Tag ${tag} exists (with the tested files) but has no release yet; creating it."
+            where="--verify-tag"
+          else
+            latest=$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^v//' | sort -V | tail -n1)
+            if [ -n "$latest" ] && [ "$(printf '%s\n%s\n' "$latest" "$VERSION" | sort -V | tail -n1)" != "$VERSION" ]; then
+              echo "::error::Version ${VERSION} is lower than the latest release v${latest}."
+              exit 1
+            fi
+            where="--target=${GITHUB_SHA}"
           fi
 
-          latest=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' | sed 's/^v//' | sort -V | tail -n1)
-          if [ -n "$latest" ] && [ "$(printf '%s\n%s\n' "$latest" "$VERSION" | sort -V | tail -n1)" != "$VERSION" ]; then
-            echo "::error::Version ${VERSION} is lower than the latest release v${latest}."
-            exit 1
-          fi
+          # Fingerprints of the released files, so anyone can check that what GitHub serves is what was released.
+          notes="## SHA-256 of the released files
 
-          gh release create "$tag" \
-            --target "$GITHUB_SHA" \
+          Checked by the security tests before this release was made.
+
+          \`\`\`
+          $(sha256sum index.html ext.json package.json)
+          \`\`\`
+          "
+          gh release create "$tag" "$where" \
             --title "Tasks ${tag}" \
+            --notes "$notes" \
             --generate-notes
           echo "Created release ${tag}: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${tag}"
+
+  pages-mode:
+    # Is GitHub Pages set to publish from GitHub Actions? (Settings → Pages → Source)
+    needs: [check, test, release]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: read
+    outputs:
+      mode: ${{ steps.mode.outputs.mode }}
+    steps:
+      - name: Read the Pages source
+        id: mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mode=$(gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type 2>/dev/null || true)
+          case "$mode" in workflow|legacy) ;; *) mode=none ;; esac
+          echo "Pages source: ${mode}"
+          echo "mode=${mode}" >> "$GITHUB_OUTPUT"
+          if [ "$mode" != "workflow" ]; then
+            echo "::notice::GitHub Pages publishes from a branch, so web and mobile get main as soon as it changes. Set Settings → Pages → Source to \"GitHub Actions\" to publish only tested releases."
+          fi
+
+  pages:
+    # Publishes the tested commit's files. The release job has just confirmed they are the files of release
+    # v<version>, so web and mobile get exactly what desktop gets.
+    needs: [check, pages-mode]
+    if: needs.pages-mode.outputs.mode == 'workflow'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write # publish to GitHub Pages
+      id-token: write # required by actions/deploy-pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Collect the released files
+        run: |
+          mkdir _site
+          cp index.html ext.json package.json README.md _site/
+          sha256sum _site/*
+
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
+        with:
+          path: _site
+
+      - id: deploy
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

@@ -1,0 +1,64 @@
+# Every day, check that the files GitHub Pages serves (what web and mobile Standard Notes load) are exactly the files
+# of the latest release, and match the SHA-256 listed in that release's notes. A difference means either a change reached main without a release (no version bump), or the
+# site was changed some other way. Either way this run fails, and GitHub emails you about the failed run.
+#
+# Note: GitHub pauses scheduled workflows in a public repository after 60 days without any commits. If that happens,
+# GitHub emails you; re-enable it under Actions → "Live site matches the latest release" → "Enable workflow".
+
+name: Live site matches the latest release
+
+on:
+  schedule:
+    - cron: '37 7 * * *' # every day at 07:37 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-check
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0 # all tags
+          persist-credentials: false
+
+      - name: Compare the live files with the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # the latest published GitHub Release (made by the release workflow after its tests), not just any tag
+          tag=$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name 2>/dev/null || true)
+          if ! echo "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then echo "::error::Could not find the latest release (got '${tag}')."; exit 1; fi
+          git rev-parse -q --verify "refs/tags/${tag}" >/dev/null || { echo "::error::Release ${tag} has no tag in the repository."; exit 1; }
+          notes=$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .body 2>/dev/null || true)
+          owner=$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')
+          site="https://${owner}.github.io/${GITHUB_REPOSITORY#*/}"
+          echo "Latest release: $tag   Live site: $site"
+          # Pages caches files for a few minutes, so a release made just before this run can look different for a
+          # moment: try up to three times, ten minutes apart, before reporting a difference.
+          for attempt in 1 2 3; do
+            problems=""
+            for f in index.html ext.json; do
+              want=$(git show "${tag}:${f}" | sha256sum | cut -d' ' -f1)
+              noted=$(printf '%s\n' "$notes" | tr -d '\r' | grep -E "^[0-9a-f]{64}  ${f}\$" | cut -d' ' -f1 || true)
+              if [ -n "$noted" ] && [ "$noted" != "$want" ]; then problems="${problems} ${f}(release-notes)"; fi
+              if curl -fsSL --retry 3 -H 'Cache-Control: no-cache' -o "live_${f}" "${site}/${f}?check=$(date +%s)"; then
+                got=$(sha256sum "live_${f}" | cut -d' ' -f1)
+              else
+                got="(could not be downloaded)"
+              fi
+              echo "  ${f}: release ${want}   notes ${noted:-(none)}   live ${got}"
+              if [ "$want" != "$got" ]; then problems="${problems} ${f}"; fi
+            done
+            if [ -z "$problems" ]; then echo "OK: the live site serves exactly the files of ${tag}."; exit 0; fi
+            if [ "$attempt" -lt 3 ]; then echo "Different:${problems}. Trying again in 10 minutes."; sleep 600; fi
+          done
+          echo "::error::The live site does not match release ${tag}:${problems}. Either a change reached main without a version bump (bump the version so it is tested and released), or the site or release was changed some other way: check the repository's recent commits, tags and Actions runs."
+          exit 1
