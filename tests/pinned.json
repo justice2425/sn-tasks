@@ -24,5 +24,7 @@
     "flush": "562a9ff019a163de",
     "saveOut": "5d0ee382d58b2a22",
     "persist": "1b592730242ae295"
-  }
+  },
+  "format": 14300,
+  "_format_note": "WRITER in index.html: the data format this version saves. Raise both together when saved boards gain fields or values older versions would not keep."
 }

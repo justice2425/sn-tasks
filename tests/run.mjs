@@ -17,7 +17,7 @@ const opt = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : nu
 const root = path.resolve(opt('--root') || path.join(here, '..'));
 const pins = JSON.parse(fs.readFileSync(path.join(here, 'pinned.json'), 'utf8'));
 
-const { results, fnSources } = runStatic(root, pins.functions);
+const { results, fnSources } = runStatic(root, pins.functions, pins.format);
 if (argv.includes('--print-pins')) {
   const out = {}; for (const [k, v] of Object.entries(fnSources)) out[k] = v.length === 1 ? fnHash(v[0]) : null;
   console.log(JSON.stringify(out, null, 2)); process.exit(0);

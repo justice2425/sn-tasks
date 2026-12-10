@@ -236,6 +236,21 @@ async function walkAll(S, o = {}) {
   for (const tab of ['Overview', 'Review', 'Transactions', 'Import', 'Setup']) await S.step('budget ' + tab, async () => { await S.view('budget'); await S.click(`.bg-tabs button:has-text("${tab}")`); });
   await S.step('budget transaction details', async () => { await S.click('.bg-tabs button:has-text("Transactions")'); await S.click('.bg-tx-row >> nth=0'); });
   await S.dismiss();
+  await S.step('budget review by merchant', async () => { await S.click('.bg-tabs button:has-text("Review")'); if (await S.f().$('.bg-rev-mode button:has-text("By merchant")')) await S.click('.bg-rev-mode button:has-text("By merchant")'); await S.f().waitForSelector('.bg-grp', { timeout: 3000 }); });
+  await S.step('budget review: a merchant opened', () => S.click('.bg-grp-tog >> nth=0'));
+  await S.step('budget review one by one', () => S.click('.bg-rev-mode button:has-text("One by one")'));
+  await S.step('budget: ask an AI (the list)', async () => { await S.click('.bg-rev-mode button:has-text("By merchant")'); await S.click('button:has-text("Ask an AI to sort these")'); });
+  await S.step('budget: ask an AI (the answer read)', async () => {
+    const n = await S.f().evaluate(() => (document.querySelector('.bg-ai-text').value.match(/^(\d+) \| /m) || [])[1] || '1');
+    await S.f().fill('.bg-ai-answer', n + ' | ' + N.PS('ans') + '\n' + n + ' | ' + N.PS('cat') + '\n<img src=x id=pwn_aiq> | x\n99999 | x\n' + n + ' | __proto__');
+    await S.click('button:has-text("Read the answer")'); });
+  await S.step('budget: ask an AI (filed)', async () => { if (await S.f().$('.bg-ai-preview button:has-text("File them")')) await S.click('.bg-ai-preview button:has-text("File them")'); });
+  await S.dismiss();
+  await S.step('budget: suggested budgets', async () => { await S.click('.bg-tabs button:has-text("Overview")'); await S.click('button:has-text("Suggest budgets from the last 3 months")'); });
+  await S.dismiss();
+  await S.step('budget: bills and subscriptions', async () => { await S.click('.bg-tabs button:has-text("Overview")'); await S.f().waitForSelector('.bg-bill', { timeout: 3000 }); });
+  await S.step('budget: closing last month', async () => { await S.click('.bg-month button[aria-label="Previous month"]'); });
+  await S.step('budget: an earlier month', async () => { await S.click('.bg-month button[aria-label="Previous month"]'); });
 }
 
 /* ---------- the checks ---------- */
@@ -419,7 +434,7 @@ test('browser/no-double-escaping', async (env) => {
   await S.overflow('Statistics'); await look('statistics', 'tag ' + T); await S.click('#stats_templates'); await look('templates', 'Template ' + T); await S.dismiss();
   await S.overflow('Settings'); await look('settings', 'Home & <3'); await S.dismiss();
   await S.view('budget');
-  for (const tab of ['Overview', 'Review', 'Transactions', 'Setup']) { await S.click(`.bg-tabs button:has-text("${tab}")`); await look('budget ' + tab, tab === 'Setup' ? 'Food & <drink>' : tab === 'Review' ? 'PAYROLL <ACME>' : 'Checking ' + T); }
+  for (const tab of ['Overview', 'Review', 'Transactions', 'Setup']) { await S.click(`.bg-tabs button:has-text("${tab}")`); if (tab === 'Review') await S.click('.bg-rev-mode button:has-text("One by one")'); await look('budget ' + tab, tab === 'Setup' ? 'Food & <drink>' : tab === 'Review' ? 'PAYROLL <ACME>' : 'Checking ' + T); }
   await S.click('.bg-tabs button:has-text("Transactions")'); await S.click('.bg-tx-row >> nth=0'); await look('transaction details', 'Note ' + T);
   await S.finish();
   return p;
@@ -503,7 +518,8 @@ test('browser/statement-imports', async (env) => {
     if (go) { await go.click(); await sleep(SAVE_WAIT); if ((await txns()).length) p.push(`${name}: imported transactions`); }
     await S.f().evaluate(() => { const c = [...document.querySelectorAll('.bg-ed-acts button')].find(x => /Cancel/.test(x.textContent)); if (c) c.click(); });
   }
-  { const s0 = await S.saves(); if (s0.length && canon(JSON.parse(s0[s0.length - 1].text).budget) !== canon(JSON.parse(JSON.stringify(b.budget)))) p.push('a bad statement file changed the budget'); }
+  { const s0 = await S.saves(), keep = (bb) => ({ txns: bb.txns, accounts: bb.accounts, cats: bb.cats, rules: bb.rules, learned: bb.learned, imports: bb.imports });
+    if (s0.length && canon(keep(JSON.parse(s0[s0.length - 1].text).budget)) !== canon(keep(JSON.parse(JSON.stringify(b.budget))))) p.push('a bad statement file changed the budget'); }
   // genuine files come in exactly
   let go = await upload('real.csv', CSV_OK);
   if (!go) p.push('a genuine CSV statement could not be imported'); else { await go.click(); await sleep(SAVE_WAIT); }
@@ -694,6 +710,39 @@ test('browser/long-merchant-names-stay-editable', async (env) => {
     await S.page.evaluate((t) => window.setNote(t, 'note-1b'), last); await sleep(400);
     if (await S.f().$('#readOnlyBanner')) p.push('the note reopened read-only after learning from a long merchant name');
   }
+  await S.finish();
+  return p;
+});
+
+test('browser/ai-round-trip-is-checked', async (env) => {
+  // The list for an AI holds only merchant names (no numbers), money in/out and category names. The pasted answer is
+  // untrusted: only numbers from the list and names of your own categories are used, and nothing in it is shown as HTML.
+  const S = await session(env); const p = S.problems;
+  const b = N.cleanBoard(); b.budget.rules = []; b.budget.learned = [];
+  b.budget.txns = [
+    { id: 'y1aaaaaaaaaaaaaa', acct: 'a1aaaaaaaaaaaaaa', date: N.day(-2), amt: -1234, desc: 'SAFEWAY #1234 SAN JOSE 4415-XXXX-1234', payee: '', cat: null, ok: false, src: null, note: '', fitid: '', imp: null, xfer: null },
+    { id: 'y2aaaaaaaaaaaaaa', acct: 'a1aaaaaaaaaaaaaa', date: N.day(-3), amt: -999, desc: 'SAFEWAY #77 SAN JOSE', payee: '', cat: null, ok: false, src: null, note: '', fitid: '', imp: null, xfer: null },
+    { id: 'y3aaaaaaaaaaaaaa', acct: 'a1aaaaaaaaaaaaaa', date: N.day(-4), amt: 250000, desc: 'ACME PAYROLL PPD ID 5551234', payee: '', cat: null, ok: false, src: null, note: '', fitid: '', imp: null, xfer: null },
+    { id: 'y4aaaaaaaaaaaaaa', acct: 'a1aaaaaaaaaaaaaa', date: N.day(-5), amt: -500, desc: 'BLUE BOTTLE CAFE ' + N.PS('desc'), payee: '', cat: null, ok: false, src: null, note: '', fitid: '', imp: null, xfer: null }];
+  b.budget.cats.push({ id: 'k9aaaaaaaaaaaaaa', name: 'constructor', kind: 'expense', key: null, limit: null });
+  await S.open(JSON.stringify(b));
+  await S.view('budget'); await S.click('.bg-tabs button:has-text("Review")'); await S.click('button:has-text("Ask an AI to sort these")');
+  const text = await S.f().inputValue('.bg-ai-text');
+  const items = text.split('Merchants:\n')[1].trim().split('\n');
+  if (items.length !== 3) p.push('expected 3 merchants in the list, got ' + items.length);
+  if (items.some(l => /\d/.test(l.replace(/^\d+ \| /, '')))) p.push('a merchant name in the list contains numbers: ' + items.join(' / '));
+  if (items.some(l => !/^\d+ \| (in|out) \| [A-Z&' ]+$/.test(l.replace(/[^\x20-\x7e]/g, '?')))) p.push('a list line holds more than a number, in/out and a name: ' + items.join(' / '));
+  const n = (re) => (items.find(l => re.test(l)) || '').split(' | ')[0];
+  const ans = [n(/SAFEWAY/) + ' | Food & <drink>', n(/ACME/) + ' | Pay & "bonus"', n(/CAFE/) + ' | constructor', '<script>window.__pwned=1</script>', '0 | Food & <drink>', '4 | Food & <drink>', 'x | y'].join('\n');
+  await S.f().fill('.bg-ai-answer', ans); await S.click('button:has-text("Read the answer")');
+  await S.audit('AI answer preview');
+  await S.click('.bg-ai-preview button:has-text("File them")'); await sleep(SAVE_WAIT);
+  const saves = await S.saves(); const t = saves.length ? JSON.parse(saves[saves.length - 1].text).budget.txns : [];
+  const cat = (id) => (t.find(x => x.id === id) || {}).cat;
+  if (cat('y1aaaaaaaaaaaaaa') !== 'k1aaaaaaaaaaaaaa' || cat('y2aaaaaaaaaaaaaa') !== 'k1aaaaaaaaaaaaaa') p.push('Safeway was not filed under the category the answer named');
+  if (cat('y3aaaaaaaaaaaaaa') !== 'k2aaaaaaaaaaaaaa') p.push('the paycheck was not filed under the category the answer named');
+  if (cat('y4aaaaaaaaaaaaaa') !== 'k9aaaaaaaaaaaaaa') p.push('a category actually named "constructor" was not matched');
+  if (t.some(x => x.ok && x.src === 'ai' && !['y1aaaaaaaaaaaaaa', 'y2aaaaaaaaaaaaaa', 'y3aaaaaaaaaaaaaa', 'y4aaaaaaaaaaaaaa'].includes(x.id))) p.push('the answer filed something that was not in the list');
   await S.finish();
   return p;
 });

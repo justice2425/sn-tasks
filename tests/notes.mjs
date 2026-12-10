@@ -85,10 +85,13 @@ export function hostileBoard() {
         { id: 'prototype', acct: '__proto__', date: TODAY, amt: -4200, desc: P('desc'), payee: PS('pay'), cat: 'constructor', ok: true, src: 'rule', note: P('tnote'), fitid: PS('fit'), imp: 'toString', xfer: null },
         { id: 'toString', acct: '__proto__', date: TODAY, amt: 99900, desc: PS('desc2'), payee: '', cat: null, ok: false, src: null, note: '', fitid: '', imp: null, xfer: null },
         { id: 'valueOf', acct: 'toString', date: day(-1), amt: -100, desc: 'TRANSFER ' + PS('x1'), payee: '', cat: 'hasOwnProperty', ok: false, src: 'transfer', note: '', fitid: '', imp: null, xfer: 'constructor' },
-        { id: 'constructor', acct: '__proto__', date: day(-1), amt: 100, desc: 'TRANSFER ' + PS('x2'), payee: '', cat: 'hasOwnProperty', ok: false, src: 'transfer', note: '', fitid: '', imp: null, xfer: 'valueOf' }],
+        { id: 'constructor', acct: '__proto__', date: day(-1), amt: 100, desc: 'TRANSFER ' + PS('x2'), payee: '', cat: 'hasOwnProperty', ok: false, src: 'transfer', note: '', fitid: '', imp: null, xfer: 'valueOf' },
+        // a monthly charge with a hostile name, so "Bills and subscriptions" and closing a month show it
+        ...[-61, -31, -1].map((n, i) => ({ id: 'bill' + i + 'aaaaaaaaaaaa', acct: '__proto__', date: day(n), amt: -1599 - i * 300, desc: PS('bill') + ' "><b id=pwn_bn> NETFLIX', payee: PS('bp'), cat: i ? 'constructor' : null, ok: !!i, src: i ? 'ai' : null, note: '', fitid: '', imp: null, xfer: null }))],
       rules: [{ id: '__proto__', text: 'constructor', cat: 'constructor' }, { id: 'toString', text: PS('rule'), cat: 'valueOf' }],
       learned: [['__proto__', 'constructor', 3], ['toString', 'valueOf', 1]],
       imports: [{ id: 'toString', acct: '__proto__', name: PS('imp'), at: new Date().toISOString(), added: 1, skipped: 0 }],
+      recurIgnore: [PS('ign'), '__proto__', 'constructor|out'], closed: ['2026-11', '9999-99', '<b>'],
       settings: { currency: 'EUR' } },
   };
 }

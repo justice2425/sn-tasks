@@ -82,7 +82,7 @@ function analyse(ast) {
   return { decls, refs, bindingOf };
 }
 
-export function runStatic(root, pins) {
+export function runStatic(root, pins, pinsFormat) {
   const results = [];
   const check = (name, fn) => {
     let problems;
@@ -414,8 +414,13 @@ export function runStatic(root, pins) {
     if (ext.url !== 'https://justice2425.github.io/sn-tasks/index.html') p.push('ext.json url changed: ' + ext.url);
     if (ext.latest_url !== 'https://justice2425.github.io/sn-tasks/ext.json') p.push('ext.json latest_url changed: ' + ext.latest_url);
     if (ext.identifier !== 'com.justice2425.tasks') p.push('ext.json identifier changed: ' + ext.identifier);
-    const w = src.match(/const WRITER = (\d+);/), v = String(ext.version).split('.').map(Number);
-    if (!w || Number(w[1]) !== v[0] * 10000 + v[1] * 100 + v[2]) p.push(`index.html WRITER (${w ? w[1] : 'missing'}) must be ${v[0] * 10000 + v[1] * 100 + v[2]} for version ${ext.version}, so boards saved by newer versions are recognised`);
+    // WRITER names the data format: it changes only on purpose (with tests/pinned.json "format"), never past this version
+    const w = src.match(/const WRITER = (\d+);/), v = String(ext.version).split('.').map(Number), vn = v[0] * 10000 + v[1] * 100 + v[2];
+    if (!w) p.push('index.html has no WRITER (data format) number');
+    else {
+      if (pins && pinsFormat !== undefined && Number(w[1]) !== pinsFormat) p.push(`index.html WRITER is ${w[1]} but tests/pinned.json records data format ${pinsFormat}. Change both together, and only when saved boards gain things older versions wouldn't keep.`);
+      if (Number(w[1]) > vn) p.push(`index.html WRITER (${w[1]}) is newer than this version (${ext.version})`);
+    }
     const extra = Object.keys(ext).filter(k => !['identifier', 'name', 'content_type', 'area', 'version', 'description', 'url', 'download_url', 'latest_url'].includes(k));
     if (extra.length) p.push('unexpected ext.json fields: ' + extra.join(', '));
     return p;
