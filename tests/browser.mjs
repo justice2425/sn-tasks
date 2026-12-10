@@ -251,6 +251,7 @@ async function walkAll(S, o = {}) {
   await S.step('budget: bills and subscriptions', async () => { await S.click('.bg-tabs button:has-text("Overview")'); await S.f().waitForSelector('.bg-bill', { timeout: 3000 }); });
   await S.step('budget: closing last month', async () => { await S.click('.bg-month button[aria-label="Previous month"]'); });
   await S.step('budget: an earlier month', async () => { await S.click('.bg-month button[aria-label="Previous month"]'); });
+  await S.step('budget: money in filed as a transfer, asked again', async () => { await S.click('.bg-tabs button:has-text("Overview")'); await S.click('.bg-recheck-ask'); await S.f().waitForSelector('.bg-flag.ask', { timeout: 3000 }); });
 }
 
 /* ---------- the checks ---------- */
@@ -710,6 +711,44 @@ test('browser/long-merchant-names-stay-editable', async (env) => {
     await S.page.evaluate((t) => window.setNote(t, 'note-1b'), last); await sleep(400);
     if (await S.f().$('#readOnlyBanner')) p.push('the note reopened read-only after learning from a long merchant name');
   }
+  await S.finish();
+  return p;
+});
+
+test('browser/money-in-is-asked', async (env) => {
+  // Money in is never guessed to be a transfer or spending (from its words, the bank's category, purchases from the same
+  // merchant, or a rule for spending): it waits in Review, marked "Income?". Guesses an older version made are undone.
+  const S = await session(env); const p = S.problems;
+  const b = N.cleanBoard(); b.budget.imports = [];
+  b.budget.cats.push({ id: 'k3aaaaaaaaaaaaaa', name: 'Transfers', kind: 'transfer', key: 'transfer', limit: null });
+  b.budget.rules = [{ id: 'r1aaaaaaaaaaaaaa', text: 'etsy', cat: 'k1aaaaaaaaaaaaaa' }];
+  b.budget.learned = [['amzn mktp', 'k1aaaaaaaaaaaaaa', 3]];
+  const old = (id, amt, desc, ok) => ({ id, acct: 'a1aaaaaaaaaaaaaa', date: '2026-11-02', amt, desc, payee: '', cat: 'k3aaaaaaaaaaaaaa', ok, src: 'keyword', note: '', fitid: '', imp: null, xfer: null });
+  b.budget.txns = [old('o1aaaaaaaaaaaaaa', 70000, 'ONLINE PAYMENT RECEIVED', false), old('o2aaaaaaaaaaaaaa', 90000, 'DEPOSIT TRANSFER FROM ACME', true)];
+  await S.open(JSON.stringify(b));
+  await S.view('budget'); await S.click('.bg-tabs button:has-text("Import")');
+  const csv = 'Date,Description,Amount,Category\n11/10/2026,PAYMENT THANK YOU,500.00,Payment\n11/11/2026,AMZN MKTP US REFUND,12.99,Shopping\n11/12/2026,ETSY PAYOUT,55.00,\n' +
+    '11/12/2026,ONLINE TRANSFER FROM ACME,900.00,Transfer\n11/13/2026,AMZN MKTP US*X1,-30.00,Shopping\n11/14/2026,ETSY.COM PURCHASE,-20.00,Shopping\n11/15/2026,SAFEWAY,-40.00,Groceries\n11/16/2026,GROCER,-15.00,Groceries\n';
+  await S.f().setInputFiles('.bg-imp input[type=file]', { name: 'money in.csv', mimeType: 'text/plain', buffer: Buffer.from(csv, 'utf8') });
+  await sleep(400);
+  const go = await S.f().$('.bg-ed-acts button.primary');
+  if (!go || await go.isDisabled()) p.push('the statement could not be imported'); else { await go.click(); await sleep(SAVE_WAIT); }
+  const saved = async () => { const s = await S.saves(); return s.length ? JSON.parse(s[s.length - 1].text).budget.txns : []; };
+  let t = await saved(); const by = (d) => t.find(x => x.desc === d) || {};
+  const name = { k1aaaaaaaaaaaaaa: 'spending', k2aaaaaaaaaaaaaa: 'income', k3aaaaaaaaaaaaaa: 'a transfer' };
+  for (const d of ['PAYMENT THANK YOU', 'AMZN MKTP US REFUND', 'ONLINE TRANSFER FROM ACME', 'ONLINE PAYMENT RECEIVED'])
+    if (by(d).cat) p.push(`money in "${d}" was guessed to be ${name[by(d).cat] || by(d).cat} (it should wait for you)`);
+  if (by('ETSY PAYOUT').ok) p.push('a rule for spending filed money in without asking');
+  if (!by('ETSY.COM PURCHASE').ok) p.push('a rule no longer files money out');
+  if (by('AMZN MKTP US*X1').cat !== 'k1aaaaaaaaaaaaaa') p.push('a purchase no longer gets the category you gave that merchant before');
+  await S.click('.bg-tabs button:has-text("Review")');
+  if (await S.f().$('.bg-rev-mode button:has-text("One by one")')) await S.click('.bg-rev-mode button:has-text("One by one")');
+  const rows = await S.f().$$eval('.bg-rev-row', els => els.map(e => [e.querySelector('.bg-amt').textContent.trim()[0], !!e.querySelector('.bg-flag.ask')]));
+  if (!rows.length || rows.some(([sign, flag]) => (sign === '+') !== flag)) p.push('Review does not mark money in, and only money in, with “Income?”: ' + JSON.stringify(rows));
+  // money in an older version filed as a transfer from a guess: pointed out, and asked again on request
+  if (!(await S.f().$('.bg-recheck'))) p.push('money in filed as a transfer by a guess is not pointed out');
+  else { await S.click('.bg-recheck-ask'); await sleep(SAVE_WAIT); t = await saved(); if (by('DEPOSIT TRANSFER FROM ACME').ok !== false) p.push('“Ask me about each” did not bring the deposit back to Review'); }
+  await S.audit('money in');
   await S.finish();
   return p;
 });

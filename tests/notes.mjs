@@ -86,6 +86,8 @@ export function hostileBoard() {
         { id: 'toString', acct: '__proto__', date: TODAY, amt: 99900, desc: PS('desc2'), payee: '', cat: null, ok: false, src: null, note: '', fitid: '', imp: null, xfer: null },
         { id: 'valueOf', acct: 'toString', date: day(-1), amt: -100, desc: 'TRANSFER ' + PS('x1'), payee: '', cat: 'hasOwnProperty', ok: false, src: 'transfer', note: '', fitid: '', imp: null, xfer: 'constructor' },
         { id: 'constructor', acct: '__proto__', date: day(-1), amt: 100, desc: 'TRANSFER ' + PS('x2'), payee: '', cat: 'hasOwnProperty', ok: false, src: 'transfer', note: '', fitid: '', imp: null, xfer: 'valueOf' },
+        // money in filed as a transfer by an older version's guess, so the "filed as a transfer" note and asking again show it
+        { id: 'inxfer0aaaaaaaaa', acct: '__proto__', date: day(-2), amt: 25000, desc: PS('dep') + ' PAYMENT THANK YOU', payee: PS('dp'), cat: 'hasOwnProperty', ok: true, src: 'keyword', note: '', fitid: '', imp: null, xfer: null },
         // a monthly charge with a hostile name, so "Bills and subscriptions" and closing a month show it
         ...[-61, -31, -1].map((n, i) => ({ id: 'bill' + i + 'aaaaaaaaaaaa', acct: '__proto__', date: day(n), amt: -1599 - i * 300, desc: PS('bill') + ' "><b id=pwn_bn> NETFLIX', payee: PS('bp'), cat: i ? 'constructor' : null, ok: !!i, src: i ? 'ai' : null, note: '', fitid: '', imp: null, xfer: null }))],
       rules: [{ id: '__proto__', text: 'constructor', cat: 'constructor' }, { id: 'toString', text: PS('rule'), cat: 'valueOf' }],
