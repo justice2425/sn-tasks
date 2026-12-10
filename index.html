@@ -16,7 +16,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZAazl9tqjTYjAeBxZrs8XLcX2MJKKIrfb1Ef6j43qi8='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data:; img-src data: blob:; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qgbTrOliYC4iDEajBAnotqjK2F6s+s+Kp2oHtn4hpVQ='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data:; img-src data: blob:; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Tasks</title>
@@ -826,6 +826,9 @@
   .bg-bill-l1 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .bg-bill-name { font-weight: 600; overflow-wrap: anywhere; }
   .bg-flag { font-size: 11.5px; font-weight: 650; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--text-soft); white-space: nowrap; }
+  .bg-flag.ask { color: color-mix(in srgb, var(--success) 70%, var(--fg)); border-color: color-mix(in srgb, var(--success) 45%, var(--bg)); }
+  .bg-recheck .linkbtn { font-weight: 600; }
+  .bg-rev-l1 { flex-wrap: wrap; row-gap: 2px; }   /* on a phone, the count and the “Income?” mark move under a long name */
   .bg-flag.up { color: color-mix(in srgb, var(--danger) 78%, var(--fg)); border-color: color-mix(in srgb, var(--danger) 45%, var(--bg)); }
   /* closing a month */
   .bg-close { border-color: color-mix(in srgb, var(--accent) 45%, var(--bg)); }
@@ -1724,7 +1727,7 @@ const App = (function () {
   function bgNorm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9&+.'\/ -]+/g, ' ').replace(/\s+/g, ' ').trim(); }
   const BG_NOISE = new Set(['pos', 'debit', 'credit', 'card', 'purchase', 'recurring', 'ach', 'online', 'mobile', 'checkcard', 'visa', 'mastercard',
     'withdrawal', 'deposit', 'pmt', 'payment', 'sq', 'tst', 'sp', 'pp', 'paypal', 'the', 'inc', 'llc', 'co', 'www', 'com', 'ppd', 'web', 'id',
-    'preauthorized', 'authorized', 'transaction', 'trans', 'from', 'to', 'des', 'indn', 'ref', 'conf', 'on', 'at', 'for', 'of', 'and', 'store']);
+    'preauthorized', 'authorized', 'transaction', 'trans', 'from', 'to', 'des', 'indn', 'ref', 'conf', 'on', 'at', 'for', 'of', 'and', 'store', 'number']);
   // The merchant, as a short key that stays the same from one statement to the next ("SAFEWAY #1234 SAN JOSE" → "safeway san").
   function bgMerchant(desc) {
     return bgNorm(desc).replace(/[&+.'\/-]/g, ' ').split(' ').filter(w => w.length > 1 && !/\d/.test(w) && !BG_NOISE.has(w)).slice(0, 2).map(w => w.slice(0, 29)).join(' ');
@@ -1742,15 +1745,29 @@ const App = (function () {
     const learned = new Map();
     B.learned.forEach(([k, cat, n]) => { if (!catById.has(cat)) return; let m = learned.get(k); if (!m) learned.set(k, m = new Map()); m.set(cat, (m.get(cat) || 0) + n); });
     // the same first word across keys ("safeway san", "safeway oakland"): used only when every such key agrees
-    const byFirst = new Map();
-    learned.forEach((m, k) => { const w = k.split(' ')[0]; if (w.length < 4) return; let f = byFirst.get(w); if (!f) byFirst.set(w, f = new Map()); m.forEach((n, cat) => f.set(cat, (f.get(cat) || 0) + n)); });
+    const byFirst = new Map(), byFirstIn = new Map();
+    learned.forEach((m, k) => { const inK = k.endsWith('|in'), w = (inK ? k.slice(0, -3) : k).split(' ')[0], to = inK ? byFirstIn : byFirst; if (w.length < 4) return;
+      let f = to.get(w); if (!f) to.set(w, f = new Map()); m.forEach((n, cat) => f.set(cat, (f.get(cat) || 0) + n)); });
     const xferCat = catByKey.get('transfer') || B.cats.find(c => c.kind === 'transfer') || null;
-    return { catById, catByKey, learned, byFirst, xferCat, rules: B.rules.filter(r => catById.has(r.cat)).slice().sort((a, b) => b.text.length - a.text.length) };
+    return { catById, catByKey, learned, byFirst, byFirstIn, xferCat, rules: B.rules.filter(r => catById.has(r.cat)).slice().sort((a, b) => b.text.length - a.text.length) };
   }
-  function bgLearnedFor(ctx, desc) {
-    const key = bgMerchant(desc), m = ctx.learned.get(key);
-    if (m) { let best = null, n = 0; m.forEach((v, k) => { if (v > n) { best = k; n = v; } }); return best ? { cat: best, n, key } : null; }
-    const w = key.split(' ')[0], f = w.length >= 4 && ctx.byFirst.get(w);   // same merchant, another branch: only if you were consistent
+  // What a choice is remembered under: the merchant, plus "|in" for money in. Filing Amazon purchases as Shopping then says
+  // nothing about an Amazon refund, and money in is suggested only from what you did with money in.
+  function bgLearnKey(desc, amt) {
+    if (!(amt > 0)) return bgMerchant(desc);
+    const k = bgMerchant(desc) || bgNorm(desc).replace(/[^a-z& ]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || '?';   // "MOBILE DEPOSIT" has no merchant
+    return k + '|in';
+  }
+  function bgLearnedFor(ctx, desc, amt) {
+    const key = bgLearnKey(desc, amt), inflow = amt > 0, shown = key.replace(/\|in$/, '');
+    const top = (m, only) => { let best = null, n = 0; m.forEach((v, c) => { if (v > n && (!only || only(c))) { best = c; n = v; } }); return best ? { cat: best, n, key: shown } : null; };
+    const m = key && ctx.learned.get(key);
+    if (m) { const b = top(m); if (b) return b; }
+    if (inflow) {   // money in you filed as income before Tasks kept money in apart
+      const old = ctx.learned.get(bgMerchant(desc)), b = old && top(old, (c) => (ctx.catById.get(c) || {}).kind === 'income');
+      if (b) return b;
+    }
+    const w = shown.split(' ')[0], f = w.length >= 4 && (inflow ? ctx.byFirstIn : ctx.byFirst).get(w);   // same merchant, another branch: only if you were consistent
     if (f && f.size === 1) { const [[cat, n]] = [...f]; return { cat, n, key: w + ' …' }; }
     return null;
   }
@@ -1760,7 +1777,7 @@ const App = (function () {
     for (const [w, key] of BG_KW_FLAT) {
       if (!s.includes(' ' + w)) continue;
       const c = ctx.catByKey.get(key); if (!c) continue;
-      if (c.kind === 'income' && amt < 0) continue;            // "payroll" on money going out isn't income
+      if (c.kind === 'income' ? amt < 0 : amt > 0) continue;  // "payroll" on money going out isn't income; money in is only guessed to be income
       return { cat: c.id, word: w.trim() };
     }
     return null;
@@ -1770,12 +1787,16 @@ const App = (function () {
     for (const [re, key] of BG_BANK_CATS) if (re.test(bankCat)) { const c = ctx.catByKey.get(key); if (c) return c.id; }
     return null;
   }
+  // Whether a suggestion files itself: only your rules do, and for money in only a rule that files it as income.
+  // Everything else waits in Review for you to confirm or change.
+  const bgAutoFiles = (t, s, ctx) => !!s && s.src === 'rule' && (!(t.amt > 0) || (ctx.catById.get(s.cat) || {}).kind === 'income');
   // Order: your rules, a matching transfer between your accounts, what you chose before, the bank's category, built-in keywords.
+  // Money in is never guessed to be a transfer or spending from its words or the bank's category: only income, or nothing.
   function bgSuggest(t, ctx, bankCat) {
     const r = bgRuleFor(ctx, t.desc); if (r) return { cat: r.cat, src: 'rule' };
     if (t.xfer && ctx.xferCat) return { cat: ctx.xferCat.id, src: 'transfer' };
-    const l = bgLearnedFor(ctx, t.desc); if (l) return { cat: l.cat, src: 'learned' };
-    const b = bgBankFor(ctx, bankCat); if (b) return { cat: b, src: 'bank' };
+    const l = bgLearnedFor(ctx, t.desc, t.amt); if (l) return { cat: l.cat, src: 'learned' };
+    const b = bgBankFor(ctx, bankCat); if (b && (!(t.amt > 0) || ctx.catById.get(b).kind === 'income')) return { cat: b, src: 'bank' };
     const k = bgKeywordFor(ctx, t.desc, t.amt); if (k) return { cat: k.cat, src: 'keyword' };
     return null;
   }
@@ -1785,7 +1806,7 @@ const App = (function () {
     if (t.src === 'rule') { const r = bgRuleFor(ctx, t.desc); return r ? 'Your rule: “' + r.text + '”' : 'Your rule'; }
     if (t.src === 'transfer') { const o = t.xfer && data.budget.txns.find(x => x.id === t.xfer); const a = o && bgAcct(o.acct);
       return o ? 'Matches ' + (o.amt > 0 ? 'money into ' : 'money out of ') + (a ? a.name : 'another account') + ' on ' + bgDayLabel(o.date) : 'Looks like a transfer'; }
-    if (t.src === 'learned') { const l = bgLearnedFor(ctx, t.desc); return l ? 'You filed “' + l.key + '” here ' + (l.n === 1 ? 'before' : l.n + ' times') : 'From your earlier choices'; }
+    if (t.src === 'learned') { const l = bgLearnedFor(ctx, t.desc, t.amt); return l ? 'You filed “' + l.key + '” here ' + (l.n === 1 ? 'before' : l.n + ' times') : 'From your earlier choices'; }
     if (t.src === 'bank') return 'Your bank’s category';
     if (t.src === 'keyword') { const k = bgKeywordFor(ctx, t.desc, t.amt); return k ? 'Contains “' + k.word + '”' : 'Built-in keyword'; }
     if (t.src === 'ai') return 'Sorted by the AI you asked';
@@ -1793,15 +1814,16 @@ const App = (function () {
   }
   // Remember a choice: the merchant key → category count that later suggestions come from.
   function bgLearn(t) {
-    const k = bgMerchant(t.desc); if (!k || !t.cat) return;
+    const k = bgLearnKey(t.desc, t.amt); if (!k || !t.cat) return;
     const L = data.budget.learned, hit = L.find(x => x[0] === k && x[1] === t.cat);
     if (hit) hit[2] = Math.min(1e6, hit[2] + 1); else L.push([k, t.cat, 1]);
     if (L.length > BG_LIM.learned) { L.sort((a, b) => b[2] - a[2]); L.length = BG_LIM.learned; }
   }
   // Take back one earlier choice (when you move a transaction to another category).
   function bgUnlearn(t) {
-    const k = bgMerchant(t.desc); if (!k || !t.cat) return;
-    const L = data.budget.learned, i = L.findIndex(x => x[0] === k && x[1] === t.cat);
+    if (!t.cat) return;
+    const L = data.budget.learned, find = (k) => k ? L.findIndex(x => x[0] === k && x[1] === t.cat) : -1;
+    let i = find(bgLearnKey(t.desc, t.amt)); if (i < 0 && t.amt > 0) i = find(bgMerchant(t.desc));   // learned before money in had its own key
     if (i >= 0) { if (L[i][2] > 1) L[i][2]--; else L.splice(i, 1); }
   }
   // After you file one transaction, others from the same merchant still waiting for review pick up your choice.
@@ -1809,9 +1831,9 @@ const App = (function () {
     let n = 0;
     data.budget.txns.forEach(t => {
       if (t.ok || t.src === 'rule' || t.src === 'transfer') return;
-      const r = bgRuleFor(ctx, t.desc), l = !r && bgLearnedFor(ctx, t.desc);
+      const r = bgRuleFor(ctx, t.desc), l = !r && bgLearnedFor(ctx, t.desc, t.amt);
       const s = r ? { cat: r.cat, src: 'rule' } : l ? { cat: l.cat, src: 'learned' } : null;
-      if (s && (s.cat !== t.cat || s.src !== t.src)) { t.cat = s.cat; t.src = s.src; if (s.src === 'rule') t.ok = true; n++; }
+      if (s && (s.cat !== t.cat || s.src !== t.src)) { t.cat = s.cat; t.src = s.src; if (bgAutoFiles(t, s, ctx)) t.ok = true; n++; }
     });
     return n;
   }
@@ -1823,6 +1845,34 @@ const App = (function () {
       if (t.xfer || !t.amt) return;
       const m = (byAmt.get(-t.amt) || []).find(c => c !== t && !c.xfer && c.acct !== t.acct && Math.abs(bgDayDiff(c.date, t.date)) <= 4);
       if (m) { t.xfer = m.id; m.xfer = t.id; }
+    });
+  }
+  // Money in still waiting for review keeps only a suggestion this version would make: one an earlier version guessed from
+  // words like "payment", the bank's category or purchases from the same merchant is worked out again (from what you did
+  // with money in, then built-in words for income), so Review asks instead. Your rules and matched transfers are kept.
+  // Runs on opening a note that isn't read-only; nothing is saved until you change something.
+  function bgRecheckWaitingInflows() {
+    const B = data.budget; if (!B) return 0;
+    let ctx = null, n = 0;
+    B.txns.forEach(t => {
+      if (t.ok || !(t.amt > 0) || !t.cat || !(t.src === 'keyword' || t.src === 'bank' || t.src === 'learned')) return;
+      ctx = ctx || bgCtx();
+      if ((ctx.catById.get(t.cat) || {}).kind === 'income') return;   // a guess that it's income is still allowed
+      const l = bgLearnedFor(ctx, t.desc, t.amt), k = !l && bgKeywordFor(ctx, t.desc, t.amt);
+      const s = l ? { cat: l.cat, src: 'learned' } : k ? { cat: k.cat, src: 'keyword' } : null;
+      if (!s || s.cat !== t.cat || s.src !== t.src) { t.cat = s ? s.cat : null; t.src = s ? s.src : null; n++; }
+    });
+    return n;
+  }
+  // Money in filed as a transfer that isn't matched to money leaving another of your accounts, and that you haven't confirmed
+  // as a transfer since this version (by a rule, or by filing that merchant's money in yourself). Earlier versions filed
+  // money in as a transfer from words like "payment", so this may be income that isn't being counted.
+  function bgInflowsToRecheck(ctx) {
+    return data.budget.txns.filter(t => {
+      if (!t.ok || !(t.amt > 0) || t.xfer) return false;
+      const c = t.cat && ctx.catById.get(t.cat); if (!c || c.kind !== 'transfer') return false;
+      if (t.src === 'rule') return false;   // filed by your rule
+      const m = ctx.learned.get(bgLearnKey(t.desc, t.amt)); return !(m && m.has(t.cat));
     });
   }
   const bgAcct = (aid) => data.budget.accounts.find(a => a.id === aid) || null;
@@ -2373,6 +2423,7 @@ const App = (function () {
     sanitizeCuts = 0; sanitize();
     if (!readOnly && sanitizeCuts) readOnly = { kind: 'lossy', n: sanitizeCuts };
     SNBridge.setReadOnly(!!readOnly);
+    if (!readOnly) bgRecheckWaitingInflows();
     dirty = false;
     sanitize();
     filters.sort = data.ui.sort || 'due';   // persisted sort; default to due date
@@ -3812,7 +3863,8 @@ const App = (function () {
     if (opts.any) add(s, '', opts.any);
     else add(s, '', opts.none || '— Choose a category —');
     if (opts.uncat) add(s, '__none', 'Uncategorized');
-    [['income', 'Income'], ['expense', 'Spending'], ['transfer', 'Transfers (not counted)']].forEach(([k, l]) => {
+    (opts.inflow ? [['income', 'Income'], ['transfer', 'Transfers (not counted)'], ['expense', 'Spending (a refund lowers it)']]
+      : [['income', 'Income'], ['expense', 'Spending'], ['transfer', 'Transfers (not counted)']]).forEach(([k, l]) => {
       const cs = data.budget.cats.filter(c => c.kind === k); if (!cs.length) return;
       const g = el('optgroup'); g.label = l; cs.forEach(c => add(g, c.id, c.name)); s.appendChild(g);
     });
@@ -3867,6 +3919,23 @@ const App = (function () {
     return wrap;
   }
 
+  function bgRecheckNote(box, ctx) {
+    const list = bgInflowsToRecheck(ctx); if (!list.length) return;
+    const sum = list.reduce((s, t) => s + t.amt, 0), one = list.length === 1;
+    const n = el('div', 'bg-note bg-recheck');
+    n.appendChild(bgText('span', null, bgPlural(list.length, 'money-in transaction') + ' (' + money(sum) + ') ' + (one ? 'is' : 'are') + ' filed as a transfer, so ' + (one ? 'it isn’t' : 'they aren’t') +
+      ' counted as income. An earlier version guessed that from words like “payment”. '));
+    n.appendChild(bgBtn('linkbtn bg-recheck-ask', 'Ask me about ' + (one ? 'it' : 'each'), () => {
+      list.forEach(t => bgUnlearn(t));   // what filing them taught is taken back too
+      const c2 = bgCtx();
+      list.forEach(t => { t.ok = false; const s = bgSuggest(t, c2, null); t.cat = s ? s.cat : null; t.src = s ? s.src : null; });
+      bgTab = 'review'; bgFiledNow.clear(); bgShow = 150; persist(); render();
+      bgToastUndo(bgPlural(list.length, 'money-in transaction') + ' back in Review');
+    }));
+    n.appendChild(document.createTextNode(' · '));
+    n.appendChild(bgBtn('linkbtn bg-recheck-keep', one ? 'It’s a transfer' : 'They’re all transfers', () => { list.forEach(t => bgLearn(t)); persist(); render(); bgToastUndo('Kept as transfers'); }));
+    box.appendChild(n);
+  }
   /* Overview: the month's income, spending and net, budgets against actual spending, and account balances. */
   function bgRenderOverview(box) {
     const B = data.budget, ctx = bgCtx(), month = B.txns.filter(t => bgMonthOf(t.date) === bgMonth);
@@ -3875,16 +3944,17 @@ const App = (function () {
         'Import a statement', () => { bgTab = 'import'; render(); }));
       return;
     }
-    let income = 0, spend = 0; const byCat = new Map(); let uncIn = 0, uncOut = 0;
+    let income = 0, spend = 0; const byCat = new Map(); let uncIn = 0, uncOut = 0, waitIn = 0;
     month.forEach(t => {
       const c = t.cat && ctx.catById.get(t.cat);
-      if (!c) { if (t.amt > 0) uncIn += t.amt; else uncOut -= t.amt; return; }
+      if (!c) { if (t.amt > 0) { uncIn += t.amt; waitIn += t.amt; } else uncOut -= t.amt; return; }
       if (c.kind === 'transfer') return;
-      if (c.kind === 'income') income += t.amt; else { spend -= t.amt; byCat.set(c.id, (byCat.get(c.id) || 0) - t.amt); }
+      if (c.kind === 'income') { income += t.amt; if (!t.ok) waitIn += t.amt; } else { spend -= t.amt; byCat.set(c.id, (byCat.get(c.id) || 0) - t.amt); }
     });
     income += uncIn; spend += uncOut;
     if (!month.length) box.appendChild(bgText('p', 'pj-muted bg-hint', 'No transactions in ' + bgMonthLabel(bgMonth) + ' yet.'));
     bgRenderClose(box, month, ctx);
+    bgRecheckNote(box, ctx);
     const pend = month.filter(t => !t.ok).length;
     if (pend) {
       const n = el('div', 'bg-note'); n.appendChild(bgText('span', null, pend + ' transaction' + (pend === 1 ? '' : 's') + ' this month still need' + (pend === 1 ? 's' : '') + ' your review; totals use the suggested categories for now. '));
@@ -3892,7 +3962,7 @@ const App = (function () {
     }
     const cards = el('div', 'bg-cards');
     const card = (label, val, cls, sub) => { const c = el('div', 'bg-card ' + (cls || '')); c.appendChild(bgText('div', 'bg-card-l', label)); c.appendChild(bgText('div', 'bg-card-v', val)); if (sub) c.appendChild(bgText('div', 'bg-card-s', sub)); cards.appendChild(c); };
-    card('Income', money(income), 'in');
+    card('Income', money(income), 'in', waitIn > 0 ? 'includes ' + money(waitIn) + ' not yet confirmed' : '');
     card('Spending', money(spend), 'out');
     card(income - spend >= 0 ? 'Saved' : 'Overspent', money(income - spend), income - spend >= 0 ? 'in' : 'out', income > 0 ? Math.round((income - spend) / income * 100) + '% of income' : '');
     box.appendChild(cards);
@@ -4107,6 +4177,7 @@ const App = (function () {
   /* Review: what was imported, with a suggested category and why; confirm, or change it first.
      By merchant (the default), one choice files every waiting transaction from that merchant; one by one shows each. */
   let bgRevMode = 'merchant';
+  const BG_ASK_IN = 'Money in: is it income? Choose an income category, or Transfers if it came from one of your own accounts';
   const bgRevOpen = new Set();   // merchant groups opened to show their transactions (this visit only)
   // File one transaction under a category (the caller saves). Changing a filed one moves it, and what was learned moves with it.
   function bgFileTxn(t, cat, src) {
@@ -4144,6 +4215,7 @@ const App = (function () {
     // what's waiting, plus anything filed during this visit (kept in place, marked filed, so rows don't jump or vanish)
     const list = B.txns.filter(t => !t.ok || bgFiledNow.has(t.id)).sort((a, b) => b.date.localeCompare(a.date) || (a.id < b.id ? -1 : 1));
     const pending = list.filter(t => !t.ok);
+    bgRecheckNote(box, ctx);
     if (!list.length) { box.appendChild(emptyState('✅', 'All caught up', 'Nothing is waiting for review. New imports appear here with a suggested category for each transaction.')); return; }
     const withSug = pending.filter(t => t.cat).length, filedHere = list.length - pending.length;
     const top = el('div', 'bg-rev-top');
@@ -4159,14 +4231,15 @@ const App = (function () {
     }));
     box.appendChild(top);
     box.appendChild(bgText('p', 'pj-muted bg-hint', bgRevMode === 'merchant'
-      ? 'Each line is one merchant. Choosing a category files all of its waiting transactions and saves straight away; File accepts the suggestion as it is. Tick “Always” to file this merchant automatically from now on.'
-      : 'Choosing a category files the transaction and saves it straight away. ✓ accepts the suggestion as it is. Tick “Always” to file this merchant automatically from now on. Every choice also teaches the suggestions.'));
+      ? 'Each line is one merchant. Choosing a category files all of its waiting transactions and saves straight away; File accepts the suggestion as it is. Tick “Always” to file this merchant automatically from now on. Money in (marked “Income?”) always waits for you: Tasks never guesses that it’s a transfer or spending.'
+      : 'Choosing a category files the transaction and saves it straight away. ✓ accepts the suggestion as it is. Tick “Always” to file this merchant automatically from now on. Every choice also teaches the suggestions. Money in (marked “Income?”) always waits for you: Tasks never guesses that it’s a transfer or spending.'));
     const refocus = (sel) => { const e = document.querySelector(sel); if (e) e.focus(); };
-    const ruleBox = (desc, cat, onTick) => {   // the "Always" checkbox: a rule for this merchant
+    const ruleBox = (desc, cat, onTick, inflow) => {   // the "Always" checkbox: a rule for this merchant
       const mk = bgRuleText(desc), rule = mk ? B.rules.find(x => x.text === mk) : null;
       const alw = el('label', 'bg-always'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!(rule && cat && rule.cat === cat);
       alw.appendChild(cb); alw.appendChild(bgText('span', null, 'Always'));
-      alw.title = mk ? 'Rule: file every transaction containing “' + mk + '” in this category automatically' : '';
+      alw.title = !mk ? '' : inflow ? 'Rule: give every transaction containing “' + mk + '” this category. Money in is filed automatically only when the category is income; otherwise it waits for you.'
+        : 'Rule: file every transaction containing “' + mk + '” in this category automatically';
       if (!mk) alw.hidden = true;
       cb.onchange = () => onTick(cb, mk);
       return { alw, cb, mk };
@@ -4193,14 +4266,15 @@ const App = (function () {
       const r = el('div', 'bg-rev-row' + (filed ? ' filed' : '')); r.dataset.id = t.id;
       const info = el('div', 'bg-rev-info');
       const l1 = el('div', 'bg-rev-l1'); l1.appendChild(bgText('span', 'bg-rev-date', bgDayLabel(t.date))); l1.appendChild(bgText('span', 'bg-rev-desc', t.desc));
+      if (!filed && t.amt > 0) l1.appendChild(bgText('span', 'bg-flag ask', 'Income?'));
       info.appendChild(l1);
-      const a = bgAcct(t.acct), why = filed ? 'Filed' + (c ? ' under ' + c.name : '') + (t.src === 'rule' ? ' by your rule' : t.src === 'ai' ? ' (sorted by AI)' : '') : bgWhy(t, ctx);
+      const a = bgAcct(t.acct), why = filed ? 'Filed' + (c ? ' under ' + c.name : '') + (t.src === 'rule' ? ' by your rule' : t.src === 'ai' ? ' (sorted by AI)' : '') : (bgWhy(t, ctx) || (t.amt > 0 ? BG_ASK_IN : ''));
       info.appendChild(bgText('div', 'pj-muted bg-rev-sub', (a ? a.name : '') + (why ? ' · ' + why : '')));
       r.appendChild(info);
       r.appendChild(bgText('span', 'bg-amt ' + (t.amt > 0 ? 'in' : 'out'), moneySigned(t.amt)));
       const act = el('div', 'bg-rev-act');
-      const sel = bgCatSelect(t.cat); sel.setAttribute('aria-label', 'Category for ' + t.desc);
-      const rb = ruleBox(t.desc, t.cat, (cb, mk) => tickRule(cb, mk, t.cat, () => { if (!t.ok) bgFileTxn(t, t.cat, 'manual'); }, rowSel + '.bg-always input'));
+      const sel = bgCatSelect(t.cat, { inflow: t.amt > 0 }); sel.setAttribute('aria-label', 'Category for ' + t.desc);
+      const rb = ruleBox(t.desc, t.cat, (cb, mk) => tickRule(cb, mk, t.cat, () => { if (!t.ok) bgFileTxn(t, t.cat, 'manual'); }, rowSel + '.bg-always input'), t.amt > 0);
       const ok = bgBtn('primary bg-ok', '✓', () => {
         if (filed) return;
         if (!t.cat) { sel.focus(); toast('Choose a category first.'); return; }
@@ -4236,9 +4310,10 @@ const App = (function () {
       const r = el('div', 'bg-rev-row bg-grp' + (filed ? ' filed' : '')); r.dataset.g = String(gi);
       const info = el('div', 'bg-rev-info');
       const l1 = el('div', 'bg-rev-l1'); l1.appendChild(bgText('span', 'bg-rev-desc', name)); l1.appendChild(bgText('span', 'bg-rev-date', bgPlural(g.txns.length, 'transaction')));
+      if (!filed && g.dir === 'in') l1.appendChild(bgText('span', 'bg-flag ask', 'Income?'));
       info.appendChild(l1);
       const dates = g.txns.map(t => t.date).sort(), span = dates[0] === dates[dates.length - 1] ? bgDayLabel(dates[0]) : bgDayLabel(dates[0]) + ' – ' + bgDayLabel(dates[dates.length - 1]);
-      const why = filed ? 'Filed' + (c ? ' under ' + c.name : '') : (wait[0] && wait[0].cat ? bgWhy(wait.find(t => t.cat === cat) || wait[0], ctx) : 'No suggestion yet');
+      const why = filed ? 'Filed' + (c ? ' under ' + c.name : '') : (wait[0] && wait[0].cat ? bgWhy(wait.find(t => t.cat === cat) || wait[0], ctx) : g.dir === 'in' ? BG_ASK_IN : 'No suggestion yet');
       info.appendChild(bgText('div', 'pj-muted bg-rev-sub', span + (why ? ' · ' + why : '')));
       const tog = bgBtn('linkbtn bg-grp-tog', (bgRevOpen.has(g.key) ? 'Hide' : 'Show') + ' ' + (g.txns.length === 1 ? 'it' : 'all ' + g.txns.length), () => { if (bgRevOpen.has(g.key)) bgRevOpen.delete(g.key); else bgRevOpen.add(g.key); render(); });
       tog.setAttribute('aria-expanded', String(bgRevOpen.has(g.key)));
@@ -4246,9 +4321,9 @@ const App = (function () {
       r.appendChild(info);
       r.appendChild(bgText('span', 'bg-amt ' + (g.dir === 'in' ? 'in' : 'out'), moneySigned(g.total)));
       const act = el('div', 'bg-rev-act');
-      const sel = bgCatSelect(cat); sel.setAttribute('aria-label', 'Category for every transaction from ' + name);
+      const sel = bgCatSelect(cat, { inflow: g.dir === 'in' }); sel.setAttribute('aria-label', 'Category for every transaction from ' + name);
       const fileAll = (to, src) => { const n = wait.length; wait.forEach(t => bgFileTxn(t, to, src)); return n; };
-      const rb = ruleBox(g.txns[0].desc, cat, (cb, mk) => tickRule(cb, mk, sel.value || cat, () => fileAll(sel.value || cat, 'manual'), grpSel + '.bg-always input'));
+      const rb = ruleBox(g.txns[0].desc, cat, (cb, mk) => tickRule(cb, mk, sel.value || cat, () => fileAll(sel.value || cat, 'manual'), grpSel + '.bg-always input'), g.dir === 'in');
       const ok = bgBtn('primary bg-ok bg-grp-ok', filed ? '✓' : 'File ' + wait.length, () => {
         if (filed) return;
         if (!sel.value) { sel.focus(); toast('Choose a category first.'); return; }
@@ -4290,7 +4365,8 @@ const App = (function () {
     return 'Please sort each merchant below into one of my budget categories.\n\n' +
       'Reply with one line per merchant, in exactly this form:\nnumber | category\n\n' +
       'Use only the category names listed below, spelled exactly as written. If you are not sure, write ? as the category.\n' +
-      '"in" means money coming in to me (income, refunds); "out" means money going out.\n\n' +
+      '"in" means money coming in to me (income, refunds); "out" means money going out.\n' +
+      'For an "in" merchant, choose a transfer category only if the money clearly comes from one of my own accounts (such as a credit card payment received); otherwise choose an income category, or ?.\n\n' +
       'Spending categories: ' + names('expense') + '\n' +
       'Income categories: ' + names('income') + '\n' +
       'Transfer categories (money moved between my own accounts, credit card payments): ' + names('transfer') + '\n\n' +
@@ -4348,7 +4424,7 @@ const App = (function () {
         const info = el('div', 'bg-rev-info'); const l1 = el('div', 'bg-rev-l1');
         l1.appendChild(bgText('span', 'bg-rev-desc', it.name)); l1.appendChild(bgText('span', 'bg-rev-date', (it.dir === 'in' ? 'money in · ' : '') + bgPlural(it.count, 'transaction')));
         info.appendChild(l1); row.appendChild(info);
-        const s = bgCatSelect(cid, { none: '— Skip —' }); s.setAttribute('aria-label', 'Category for ' + it.name); sels.push([it, s]);
+        const s = bgCatSelect(cid, { none: '— Skip —', inflow: it.dir === 'in' }); s.setAttribute('aria-label', 'Category for ' + it.name); sels.push([it, s]);
         row.appendChild(s); rows.appendChild(row);
       });
       pv.appendChild(rows);
@@ -4421,7 +4497,7 @@ const App = (function () {
     const nm = el('input'); nm.type = 'text'; nm.maxLength = 100; nm.value = t.payee; nm.placeholder = t.desc.slice(0, 100);
     const saveName = () => { const v = nm.value.trim().slice(0, 100); if (v !== t.payee) { t.payee = v; persist(); } };
     nm.oninput = bgSoon(saveName); nm.onchange = saveName;
-    const cs = bgCatSelect(t.cat, { none: 'Uncategorized' });
+    const cs = bgCatSelect(t.cat, { none: 'Uncategorized', inflow: t.amt > 0 });
     cs.onchange = () => { t.cat = cs.value || null; t.ok = !!t.cat; t.src = t.cat ? 'manual' : null; if (t.cat) { bgLearn(t); bgRefreshPending(bgCtx()); } persist(); render(); };
     const nt = el('textarea'); nt.rows = 2; nt.maxLength = 2000; nt.value = t.note; nt.placeholder = 'Note (optional)';
     const saveNote = () => { const v = nt.value.slice(0, 2000); if (v !== t.note) { t.note = v; persist(); } };
@@ -4616,7 +4692,7 @@ const App = (function () {
     for (const t of made) B.txns.push(t);
     bgPairTransfers(made, B.txns);
     const ctx = bgCtx();
-    made.forEach(t => { const s = bgSuggest(t, ctx, bank.get(t.id)); if (s) { t.cat = s.cat; t.src = s.src; t.ok = s.src === 'rule'; } });
+    made.forEach(t => { const s = bgSuggest(t, ctx, bank.get(t.id)); if (s) { t.cat = s.cat; t.src = s.src; t.ok = bgAutoFiles(t, s, ctx); } });
     // the other half of a newly matched transfer, if you haven't confirmed it yet, is a transfer too
     if (ctx.xferCat) { const mine = new Set(made.map(t => t.id)); B.txns.forEach(t => { if (t.xfer && !mine.has(t.id) && mine.has(t.xfer) && !t.ok) { t.cat = ctx.xferCat.id; t.src = 'transfer'; } }); }
     B.imports.push({ id: impId, acct: acct.id, name: imp.name, at: new Date().toISOString(), added: made.length, skipped: dd.dupes });
@@ -4749,7 +4825,7 @@ const App = (function () {
     // learned + currency + remove
     const ms = el('section', 'bg-sec'); ms.appendChild(bgText('h3', 'bg-h3', 'More'));
     const lr = el('div', 'bg-set-row');
-    lr.appendChild(bgText('span', 'bg-set-name', 'Learned from your choices: ' + new Set(B.learned.map(x => x[0])).size + ' merchant' + (new Set(B.learned.map(x => x[0])).size === 1 ? '' : 's')));
+    lr.appendChild(bgText('span', 'bg-set-name', 'Learned from your choices: ' + new Set(B.learned.map(x => x[0].replace(/\|in$/, ''))).size + ' merchant' + (new Set(B.learned.map(x => x[0].replace(/\|in$/, ''))).size === 1 ? '' : 's')));
     if (B.learned.length) lr.appendChild(bgBtn('ghost', 'Forget', () => uiConfirm('Forget what Tasks has learned from your choices? Your rules and categories stay.', () => { B.learned = []; persist(); render(); })));
     ms.appendChild(lr);
     if (B.recurIgnore.length) { const hr = el('div', 'bg-set-row'); hr.appendChild(bgText('span', 'bg-set-name', 'Hidden from bills and subscriptions: ' + B.recurIgnore.length));
