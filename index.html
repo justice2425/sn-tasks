@@ -16,7 +16,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-lTkIImA2knsTEajwIgQB0xMtuv/DpfwlTnsi45vPY6I='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data:; img-src data: blob:; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZAazl9tqjTYjAeBxZrs8XLcX2MJKKIrfb1Ef6j43qi8='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data:; img-src data: blob:; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Tasks</title>
@@ -796,6 +796,47 @@
   .bg-rev-row.filed .bg-rev-sub { color: color-mix(in srgb, var(--success) 60%, var(--fg)); }
   .bg-ok.done, .bg-ok.done:disabled { opacity: 1; color: color-mix(in srgb, var(--success) 70%, var(--fg)); border-color: color-mix(in srgb, var(--success) 70%, var(--fg)); background: transparent; cursor: default; }
   .bg-more { align-self: center; }
+  /* review by merchant */
+  .bg-rev-mode button { min-height: 32px; }
+  .bg-grp-tog { font-size: 12.5px; margin-top: 3px; }
+  .bg-grp-ok { min-width: 64px; font-size: 14px; }
+  .bg-grp-inner { margin: 0 0 0 18px; border-radius: 0; border-width: 0 0 0 3px; border-color: color-mix(in srgb, var(--accent) 35%, var(--bg)); }
+  .bg-grp-inner .bg-rev-row { padding: 8px 12px; }
+  /* asking an AI */
+  .bg-ai-text { min-height: 140px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  .bg-ai-answer { min-height: 110px; }
+  .bg-ai-preview { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+  .bg-ai-preview .bg-rev { max-height: 46vh; overflow-y: auto; }
+  .bg-ai-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .bg-ai-row .bg-catsel { max-width: 230px; }
+  /* suggested budgets */
+  .bg-sug-tbl { display: flex; flex-direction: column; border: 1px solid var(--line-strong); border-radius: 10px; overflow: auto; max-height: 52vh; }
+  .bg-sug-row { display: grid; grid-template-columns: 22px minmax(7em, 1.6fr) repeat(5, minmax(3.8em, 1fr)) 5.6em; gap: 6px 10px; align-items: center; padding: 6px 10px; border-top: 1px solid var(--border); font-size: 13.5px; }
+  .bg-sug-row:first-child { border-top: none; }
+  .bg-sug-hd { font-size: 12px; font-weight: 650; color: var(--text-soft); position: sticky; top: 0; background: var(--bg); }
+  .bg-sug-row input[type=checkbox] { width: auto; margin: 0; accent-color: var(--accent); }
+  .bg-sug-name { font-weight: 600; overflow-wrap: anywhere; }
+  .bg-sug-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bg-sug-row .bg-lim { width: 100%; text-align: right; }
+  .bg-sug-tot { margin: 6px 0; font-size: 13.5px; }
+  /* bills and subscriptions */
+  .bg-bills { display: flex; flex-direction: column; }
+  .bg-bill { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); }
+  .bg-bill:first-child { border-top: none; }
+  .bg-bill-l1 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .bg-bill-name { font-weight: 600; overflow-wrap: anywhere; }
+  .bg-flag { font-size: 11.5px; font-weight: 650; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--text-soft); white-space: nowrap; }
+  .bg-flag.up { color: color-mix(in srgb, var(--danger) 78%, var(--fg)); border-color: color-mix(in srgb, var(--danger) 45%, var(--bg)); }
+  /* closing a month */
+  .bg-close { border-color: color-mix(in srgb, var(--accent) 45%, var(--bg)); }
+  .bg-close-list { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+  .bg-closed { font-size: 13.5px; color: color-mix(in srgb, var(--success) 70%, var(--fg)); }
+  @media (max-width: 640px) {
+    .bg-sug-row { grid-template-columns: 22px minmax(7em, 1fr) 5.5em 6em; }
+    .bg-sug-row > :nth-child(3), .bg-sug-row > :nth-child(4), .bg-sug-row > :nth-child(5), .bg-sug-row > :nth-child(7) { display: none; }
+    .bg-grp-inner { margin-left: 8px; }
+  }
+  .bg-sug-hd span:nth-child(n+3) { text-align: right; }
   /* transactions */
   .bg-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .bg-filters .bg-q { flex: 1 1 180px; }
@@ -1388,9 +1429,10 @@ const SNBridge = (function () {
    =========================================================================== */
 const App = (function () {
   const SCHEMA = 2;
-  // Which version wrote the board (major*10000 + minor*100 + patch; the release check keeps it equal to ext.json's version).
-  // A board written by a newer version may hold fields or values this one doesn't know, so it opens read-only.
-  const WRITER = 14200;
+  // The data format this version writes, named after the release that introduced it (major*10000 + minor*100 + patch).
+  // Raise it to the release's number whenever saved boards gain fields or values that older versions wouldn't keep:
+  // they then open such boards read-only instead of dropping what they don't know. (Recorded in tests/pinned.json.)
+  const WRITER = 14300;
   const TAG_COLORS = ['#2f6fed','#30a46c','#f5a623','#e5484d','#8e4ec6','#0aa5b8','#d6409f','#a18072'];
   const PRIO = { 0:{label:'None',color:'transparent'}, 1:{label:'Low',color:'#0aa5b8'},
                  2:{label:'Medium',color:'#f5a623'}, 3:{label:'High',color:'#e5484d'} };
@@ -1501,7 +1543,7 @@ const App = (function () {
   const BG_ACCT_TYPES = [['checking', 'Checking'], ['savings', 'Savings'], ['credit', 'Credit card'], ['cash', 'Cash'], ['other', 'Other']];
   const BG_ACCT_KEYS = BG_ACCT_TYPES.map(x => x[0]);
   const BG_KINDS = ['expense', 'income', 'transfer'];
-  const BG_SRC = ['rule', 'learned', 'keyword', 'transfer', 'bank', 'manual'];
+  const BG_SRC = ['rule', 'learned', 'keyword', 'transfer', 'bank', 'manual', 'ai'];
   const BG_LIM = { accounts: 50, cats: 200, txns: 100000, rules: 2000, learned: 5000, imports: 2000, fileBytes: 10 * 1024 * 1024, importRows: 20000 };
   const MAX_CENTS = 1e11;   // one billion in money: anything bigger is treated as bad data
   const BG_CURRENCIES = ['USD', 'CAD', 'EUR', 'GBP', 'AUD', 'NZD', 'CHF', 'JPY', 'INR', 'MXN', 'SEK', 'NOK', 'DKK', 'ZAR', 'SGD', 'HKD', 'BRL'];
@@ -1618,8 +1660,11 @@ const App = (function () {
       const acct = mapAcct(m.acct); if (!acct || !okId(m.id)) return;
       imports.push({ id: m.id, acct, name: str(m.name, 200), at: isoOrNull(m.at), added: intIn(m.added, 0, BG_LIM.txns, 0), skipped: intIn(m.skipped, 0, BG_LIM.importRows, 0) });
     });
+    // merchants you said aren't bills ("merchant key|in" or "|out"), and months you closed ("2026-11")
+    const recurIgnore = strList(b.recurIgnore, 1000, 80);
+    const closed = strList(b.closed, 1200, 7).filter(m => /^\d{4}-(0[1-9]|1[0-2])$/.test(m));
     const st = obj(b.settings) ? b.settings : {};
-    return { accounts, cats, txns, rules, learned, imports, settings: { currency: bgCurrencyOk(st.currency) ? st.currency : 'USD' } };
+    return { accounts, cats, txns, rules, learned, imports, recurIgnore, closed, settings: { currency: bgCurrencyOk(st.currency) ? st.currency : 'USD' } };
   }
   function bgDefault() {
     return validateBudget({ cats: BG_DEFAULT_CATS.map(([key, name, kind]) => ({ id: bgId(), key, name, kind })), settings: { currency: 'USD' } });
@@ -1743,6 +1788,7 @@ const App = (function () {
     if (t.src === 'learned') { const l = bgLearnedFor(ctx, t.desc); return l ? 'You filed “' + l.key + '” here ' + (l.n === 1 ? 'before' : l.n + ' times') : 'From your earlier choices'; }
     if (t.src === 'bank') return 'Your bank’s category';
     if (t.src === 'keyword') { const k = bgKeywordFor(ctx, t.desc, t.amt); return k ? 'Contains “' + k.word + '”' : 'Built-in keyword'; }
+    if (t.src === 'ai') return 'Sorted by the AI you asked';
     return '';
   }
   // Remember a choice: the merchant key → category count that later suggestions come from.
@@ -3838,6 +3884,7 @@ const App = (function () {
     });
     income += uncIn; spend += uncOut;
     if (!month.length) box.appendChild(bgText('p', 'pj-muted bg-hint', 'No transactions in ' + bgMonthLabel(bgMonth) + ' yet.'));
+    bgRenderClose(box, month, ctx);
     const pend = month.filter(t => !t.ok).length;
     if (pend) {
       const n = el('div', 'bg-note'); n.appendChild(bgText('span', null, pend + ' transaction' + (pend === 1 ? '' : 's') + ' this month still need' + (pend === 1 ? 's' : '') + ' your review; totals use the suggested categories for now. '));
@@ -3875,7 +3922,9 @@ const App = (function () {
     sec.appendChild(list);
     if (totLim) sec.appendChild(bgText('p', 'pj-muted bg-tot', 'Budgeted categories: ' + money(totSpentBudgeted) + ' of ' + money(totLim) + ' spent.'));
     else sec.appendChild(bgBtn('linkbtn', 'Set monthly budgets in Setup', () => { bgTab = 'setup'; render(); }));
+    sec.appendChild(bgBtn('ghost', 'Suggest budgets from the last 3 months…', bgOpenSuggest));
     box.appendChild(sec);
+    bgRenderBills(box, ctx);
     // accounts
     const as = el('section', 'bg-sec'); as.appendChild(bgText('h3', 'bg-h3', 'Accounts'));
     B.accounts.forEach(a => {
@@ -3888,13 +3937,208 @@ const App = (function () {
     });
     box.appendChild(as);
   }
+  /* ---- Suggested budgets: each spending category's average over the last three full months ---- */
+  const moneyWhole = (c) => { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: (data.budget && data.budget.settings.currency) || 'USD', maximumFractionDigits: 0 }).format(Math.abs(c) / 100); } catch (e) { return money(c); } };
+  function bgSuggestBudgets() {
+    const B = data.budget, ctx = bgCtx(), cur = bgThisMonth();
+    const months = [3, 2, 1].map(n => bgShiftMonth(cur, -n));
+    const inMonths = B.txns.filter(t => months.includes(bgMonthOf(t.date)));
+    const covered = months.filter(m => inMonths.some(t => bgMonthOf(t.date) === m));   // months you have statements for
+    const per = new Map(); let income = 0, unfiled = 0;
+    inMonths.forEach(t => {
+      if (!t.ok) unfiled++;
+      const c = t.cat && ctx.catById.get(t.cat); if (!c || c.kind === 'transfer') return;
+      if (c.kind === 'income') { income += t.amt; return; }
+      let a = per.get(c.id); if (!a) per.set(c.id, a = months.map(() => 0));
+      a[months.indexOf(bgMonthOf(t.date))] -= t.amt;   // refunds (money in) lower the spending
+    });
+    const step = (v) => v < 10000 ? 500 : v < 100000 ? 1000 : 2500;   // round up to $5, $10 or $25
+    const rows = [];
+    B.cats.filter(c => c.kind === 'expense').forEach(c => {
+      const a = per.get(c.id); if (!a || !covered.length) return;
+      const avg = Math.round(a.reduce((s, v) => s + v, 0) / covered.length); if (avg <= 0) return;
+      rows.push({ c, months: a, avg, suggested: Math.ceil(avg / step(avg)) * step(avg) });
+    });
+    rows.sort((x, y) => y.avg - x.avg);
+    return { months, covered, rows, income: covered.length ? Math.round(income / covered.length) : 0, unfiled };
+  }
+  function bgOpenSuggest() {
+    const S = bgSuggestBudgets(), B = data.budget;
+    const ov = el('div', 'overlay'); ov.style.display = 'flex'; ov.style.zIndex = '120';
+    const box = el('div', 'modal bg-sug'); box.style.maxWidth = '640px'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Suggested budgets');
+    const head = el('div', 'modal-head'); head.appendChild(bgText('strong', 'grow', 'Suggested monthly budgets'));
+    const shut = () => { ov.remove(); document.removeEventListener('keydown', onKey, true); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } };
+    const x = el('button', 'iconbtn', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = shut; head.appendChild(x);
+    const body = el('div', 'modal-body');
+    const short = (m) => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString(undefined, { month: 'short' }); };
+    if (!S.covered.length || !S.rows.length) {
+      body.appendChild(bgText('p', 'fs-p', 'There isn’t enough to go on yet: import statements covering at least one full month (' + S.months.map(bgMonthLabel).join(', ') + '), and file their transactions.'));
+    } else {
+      body.appendChild(bgText('p', 'fs-p', 'Each budget is your average spending in that category over ' + (S.covered.length === 3 ? 'the last three full months' : bgPlural(S.covered.length, 'full month') + ' you have statements for') + ' (' + S.covered.map(bgMonthLabel).join(', ') + '), rounded up. Change any amount, untick what you don’t want, then apply.'));
+      if (S.unfiled) body.appendChild(bgText('p', 'bg-note', bgPlural(S.unfiled, 'transaction') + ' in those months still wait for review; their suggested categories are counted for now.'));
+      const tbl = el('div', 'bg-sug-tbl');
+      const hd = el('div', 'bg-sug-row bg-sug-hd'); ['', 'Category'].concat(S.months.map(short), ['Average', 'Now', 'Budget']).forEach(t => hd.appendChild(bgText('span', null, t))); tbl.appendChild(hd);
+      const picks = [];
+      const totalEl = bgText('p', 'pj-muted bg-sug-tot', '');
+      const sumUp = () => { let s = 0; picks.forEach(([cb, inp]) => { const v = parseMoney(inp.value); if (cb.checked && v) s += Math.abs(v); });
+        totalEl.textContent = 'Budgets ticked: ' + money(s) + ' a month' + (S.income > 0 ? ' · income averaged ' + money(S.income) + ' · leaves ' + (S.income - s < 0 ? '−' : '') + money(S.income - s) : '') + '.'; };
+      S.rows.forEach(r => {
+        const row = el('div', 'bg-sug-row');
+        const cb = el('input'); cb.type = 'checkbox'; cb.checked = true; cb.setAttribute('aria-label', 'Use a budget for ' + r.c.name); row.appendChild(cb);
+        row.appendChild(bgText('span', 'bg-sug-name', r.c.name));
+        r.months.forEach(v => row.appendChild(bgText('span', 'bg-sug-num', v ? (v < 0 ? '−' : '') + moneyWhole(v) : '—')));
+        row.appendChild(bgText('span', 'bg-sug-num', moneyWhole(r.avg)));
+        row.appendChild(bgText('span', 'bg-sug-num pj-muted', r.c.limit ? moneyWhole(r.c.limit) : '—'));
+        const inp = el('input', 'bg-lim'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.value = (r.suggested / 100).toFixed(0); inp.setAttribute('aria-label', 'Monthly budget for ' + r.c.name);
+        inp.oninput = sumUp; cb.onchange = sumUp; row.appendChild(inp);
+        picks.push([cb, inp, r]); tbl.appendChild(row);
+      });
+      body.appendChild(tbl); body.appendChild(totalEl); sumUp();
+      const fr = el('div', 'fs-row'); const st = bgText('span', 'fs-status', ''); st.setAttribute('role', 'status');
+      fr.appendChild(bgBtn('primary', 'Apply these budgets', () => {
+        let n = 0, bad = '';
+        picks.forEach(([cb, inp, r]) => { if (!cb.checked) return; const v = parseMoney(inp.value); if (v === null || v === 0) { bad = bad || r.c.name; return; } if (bgCat(r.c.id)) { r.c.limit = Math.min(MAX_CENTS, Math.abs(v)); n++; } });
+        if (bad) { st.textContent = 'Check the amount for ' + bad + ' (or untick it).'; return; }
+        shut(); persist(); render(); bgToastUndo('Set ' + bgPlural(n, 'monthly budget'));
+      }));
+      fr.appendChild(bgBtn('ghost', 'Cancel', shut)); fr.appendChild(st);
+      body.appendChild(fr);
+    }
+    box.appendChild(head); box.appendChild(body); ov.appendChild(box); document.body.appendChild(ov);
+    ov.addEventListener('mousedown', (e) => { if (e.target === ov) shut(); });
+    document.addEventListener('keydown', onKey, true);
+  }
+
+  /* ---- Bills and subscriptions: payments that repeat on a schedule, found in your transactions ---- */
+  const BG_FREQ = [['weekly', 'Weekly', 6, 8, 7], ['biweekly', 'Every 2 weeks', 13, 16, 14], ['monthly', 'Monthly', 26, 35, 30.44], ['quarterly', 'Every 3 months', 84, 98, 91.31], ['yearly', 'Yearly', 350, 380, 365.25]];
+  const bgMedian = (a) => { const s = a.slice().sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  function bgAddDays(iso, n) { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function bgNextMonthly(iso, n) {   // the same day of the month n months later (the 31st becomes the month's last day)
+    let [y, m, d] = iso.split('-').map(Number); m += n; while (m > 12) { m -= 12; y++; }
+    const last = new Date(y, m, 0).getDate(); return y + '-' + String(m).padStart(2, '0') + '-' + String(Math.min(d, last)).padStart(2, '0');
+  }
+  function bgRecurring() {
+    const B = data.budget, ctx = bgCtx(), ign = new Set(B.recurIgnore), today = todayStr();
+    const groups = bgGroups(B.txns.filter(t => { const c = t.cat && ctx.catById.get(t.cat); return !t.xfer && !(c && c.kind === 'transfer'); }));
+    const found = [];
+    groups.forEach(g => {
+      if (ign.has(g.key) || g.txns.length < 2) return;
+      const byDay = new Map(); g.txns.forEach(t => byDay.set(t.date, (byDay.get(t.date) || 0) + Math.abs(t.amt)));   // two charges on one day count once
+      const days = Array.from(byDay.keys()).sort(); if (days.length < 2) return;
+      const gaps = []; for (let i = 1; i < days.length; i++) gaps.push(bgDayDiff(days[i], days[i - 1]));
+      const med = bgMedian(gaps), f = BG_FREQ.find(x => med >= x[2] && med <= x[3]); if (!f) return;
+      if (days.length < (f[0] === 'yearly' ? 2 : 3)) return;
+      if (gaps.filter(d => d >= f[2] && d <= f[3]).length < Math.ceil(gaps.length * 2 / 3)) return;   // mostly on schedule
+      const last = days[days.length - 1]; if (bgDayDiff(today, last) > f[3] * 1.5 + 5) return;        // stopped
+      const amts = days.map(d => byDay.get(d)), typical = Math.round(bgMedian(amts));
+      const steady = amts.filter(a => Math.abs(a - typical) <= typical * 0.1).length >= Math.ceil(amts.length * 2 / 3);
+      const prev = amts.length > 2 ? bgMedian(amts.slice(0, -1)) : amts[0], latest = amts[amts.length - 1];
+      const next = f[0] === 'monthly' ? bgNextMonthly(last, 1) : f[0] === 'quarterly' ? bgNextMonthly(last, 3) : f[0] === 'yearly' ? bgNextMonthly(last, 12) : bgAddDays(last, f[4]);
+      const up = steady && latest > prev * 1.05 && latest - prev >= 100 ? { from: Math.round(prev), to: latest } : null;
+      const amount = up ? latest : typical;   // after a price rise, the new price is what you'll pay
+      found.push({ key: g.key, dir: g.dir, name: bgGroupName(g), cat: bgMostCommonCat(g.txns), freq: f, typical: amount, steady, last, next,
+        isNew: bgDayDiff(today, days[0]) <= 100, up, monthly: Math.round(amount * 30.44 / f[4]) });
+    });
+    found.sort((a, b) => (a.dir === b.dir ? 0 : a.dir === 'out' ? -1 : 1) || b.monthly - a.monthly);
+    return found;
+  }
+  function bgRenderBills(box, ctx) {
+    const B = data.budget, list = bgRecurring();
+    if (!list.length) return;
+    const sec = el('section', 'bg-sec'); sec.appendChild(bgText('h3', 'bg-h3', 'Bills and subscriptions'));
+    const outs = list.filter(r => r.dir === 'out'), ins = list.filter(r => r.dir === 'in');
+    const sum = (a) => a.reduce((s, r) => s + r.monthly, 0);
+    sec.appendChild(bgText('p', 'pj-muted bg-hint', (outs.length ? 'About ' + money(sum(outs)) + ' a month goes out on ' + bgPlural(outs.length, 'regular payment') + '. ' : '') + (ins.length ? 'Regular income: about ' + money(sum(ins)) + ' a month. ' : '') + 'Found from payments that repeat on a schedule; ✕ hides one that isn’t a bill.'));
+    const rows = el('div', 'bg-bills');
+    list.forEach(r => {
+      const row = el('div', 'bg-bill' + (r.dir === 'in' ? ' in' : ''));
+      const info = el('div', 'bg-bill-info');
+      const l1 = el('div', 'bg-bill-l1'); l1.appendChild(bgText('span', 'bg-bill-name', r.name));
+      if (r.isNew) l1.appendChild(bgText('span', 'bg-flag', 'New'));
+      if (r.up) l1.appendChild(bgText('span', 'bg-flag up', 'Price up: ' + money(r.up.from) + ' → ' + money(r.up.to)));
+      info.appendChild(l1);
+      const c = r.cat && ctx.catById.get(r.cat);
+      info.appendChild(bgText('div', 'pj-muted bg-rev-sub', r.freq[1] + (c ? ' · ' + c.name : '') + ' · next ' + (r.next < todayStr() ? 'expected ' + bgDayLabel(r.next) + ' (not in your statements yet)' : 'around ' + bgDayLabel(r.next))));
+      row.appendChild(info);
+      row.appendChild(bgText('span', 'bg-amt ' + (r.dir === 'in' ? 'in' : 'out'), (r.steady ? '' : 'about ') + money(r.typical)));
+      row.appendChild(bgBtn('iconbtn bg-del', '✕', () => { if (B.recurIgnore.length >= 1000) { toast('That’s the most a budget can hide.'); return; } B.recurIgnore.push(r.key); persist(); render(); bgToastUndo('Hidden: ' + r.name); }, 'Not a bill: hide ' + r.name));
+      rows.appendChild(row);
+    });
+    sec.appendChild(rows);
+    box.appendChild(sec);
+  }
+
+  /* ---- Closing a month: what's still unreviewed, what went over, and next month's budgets ---- */
+  function bgRenderClose(box, month, ctx) {
+    const B = data.budget, cur = bgThisMonth(), prev = bgShiftMonth(cur, -1);
+    if (bgMonth === cur) {   // a reminder, while last month (with transactions) isn't closed
+      if (!B.closed.includes(prev) && B.txns.some(t => bgMonthOf(t.date) === prev)) {
+        const n = el('div', 'bg-note'); n.appendChild(bgText('span', null, bgMonthLabel(prev) + ' isn’t closed yet. '));
+        n.appendChild(bgBtn('linkbtn', 'Close it', () => { bgMonth = prev; render(); })); box.appendChild(n);
+      }
+      return;
+    }
+    if (bgMonth > cur || !month.length) return;
+    if (B.closed.includes(bgMonth)) {
+      const n = el('div', 'bg-closed'); n.appendChild(bgText('span', null, '✓ ' + bgMonthLabel(bgMonth) + ' is closed. '));
+      n.appendChild(bgBtn('linkbtn', 'Reopen', () => { B.closed = B.closed.filter(m => m !== bgMonth); persist(); render(); })); box.appendChild(n);
+      return;
+    }
+    const sec = el('section', 'bg-sec bg-close'); sec.appendChild(bgText('h3', 'bg-h3', 'Close ' + bgMonthLabel(bgMonth)));
+    const ul = el('ul', 'bg-close-list');
+    const li = (text, btn) => { const l = el('li'); l.appendChild(bgText('span', null, text)); if (btn) { l.appendChild(document.createTextNode(' ')); l.appendChild(btn); } ul.appendChild(l); };
+    const pend = month.filter(t => !t.ok).length;
+    li(pend ? bgPlural(pend, 'transaction') + ' from this month still ' + (pend === 1 ? 'needs' : 'need') + ' review.' : '✓ Every transaction is filed.', pend ? bgBtn('linkbtn', 'Review them', () => { bgTab = 'review'; render(); }) : null);
+    const spent = new Map(); month.forEach(t => { const c = t.cat && ctx.catById.get(t.cat); if (c && c.kind === 'expense') spent.set(c.id, (spent.get(c.id) || 0) - t.amt); });
+    const over = B.cats.filter(c => c.kind === 'expense' && c.limit && (spent.get(c.id) || 0) > c.limit).map(c => c.name + ' by ' + money((spent.get(c.id) || 0) - c.limit));
+    if (B.cats.some(c => c.limit)) li(over.length ? 'Over budget: ' + over.join(' · ') + '.' : '✓ No category went over its budget.');
+    li('Budgets for next month:', bgBtn('linkbtn', 'Suggest from the last 3 months', bgOpenSuggest));
+    sec.appendChild(ul);
+    sec.appendChild(bgBtn('primary', 'Mark ' + bgMonthLabel(bgMonth) + ' closed', () => { if (!B.closed.includes(bgMonth)) B.closed.push(bgMonth); B.closed.sort(); if (B.closed.length > 1200) B.closed.shift(); persist(); render(); bgToastUndo(bgMonthLabel(bgMonth) + ' closed'); }));
+    box.appendChild(sec);
+  }
   // Balance = starting balance + every transaction (null until you give a starting balance or a statement includes one).
   function bgBalance(a) {
     if (a.opening === null) return null;
     let s = a.opening; data.budget.txns.forEach(t => { if (t.acct === a.id) s += t.amt; }); return s;
   }
 
-  /* Review: what was imported, with a suggested category and why; confirm, or change it first. */
+  /* Review: what was imported, with a suggested category and why; confirm, or change it first.
+     By merchant (the default), one choice files every waiting transaction from that merchant; one by one shows each. */
+  let bgRevMode = 'merchant';
+  const bgRevOpen = new Set();   // merchant groups opened to show their transactions (this visit only)
+  // File one transaction under a category (the caller saves). Changing a filed one moves it, and what was learned moves with it.
+  function bgFileTxn(t, cat, src) {
+    if (t.ok && t.cat && t.cat !== cat) bgUnlearn(t);
+    const again = t.ok && t.cat === cat;
+    t.cat = cat; t.ok = true; t.src = src; if (!again) bgLearn(t);
+    bgFiledNow.add(t.id);
+  }
+  // A merchant group: the same merchant key and the same direction (money in, or out), e.g. "safeway san|out".
+  const bgGroupKey = (t) => (bgMerchant(t.desc) || bgNorm(t.desc).replace(/\d/g, '').trim().slice(0, 40) || '?') + '|' + (t.amt > 0 ? 'in' : 'out');
+  function bgGroups(list) {
+    const m = new Map();
+    list.forEach(t => { const k = bgGroupKey(t); let g = m.get(k); if (!g) m.set(k, g = { key: k, dir: t.amt > 0 ? 'in' : 'out', txns: [], total: 0 }); g.txns.push(t); g.total += t.amt; });
+    return Array.from(m.values()).sort((a, b) => b.txns.length - a.txns.length || Math.abs(b.total) - Math.abs(a.total) || (a.key < b.key ? -1 : 1));
+  }
+  // A merchant's name as shown, and as given to an AI: up to four words of a description, without numbers or noise words.
+  const bgNameWords = (desc) => bgNorm(desc).replace(/[+.'\/-]/g, ' ').split(' ').filter(x => x.length > 1 && !/\d/.test(x) && !BG_NOISE.has(x.replace(/&/g, '')));
+  function bgShortName(desc) {
+    const w = bgNameWords(desc).slice(0, 4).join(' ');
+    return (w || bgNorm(desc).replace(/\d/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || 'no description').toUpperCase();
+  }
+  // The group's name: the words most of its descriptions share (so one-off order codes and store numbers drop out)
+  function bgGroupName(g) {
+    const seen = new Map(), lists = g.txns.slice(0, 400).map(t => bgNameWords(t.desc));
+    lists.forEach(ws => new Set(ws).forEach(w => seen.set(w, (seen.get(w) || 0) + 1)));
+    const need = Math.max(1, Math.ceil(lists.length * 0.6)), first = lists.find(ws => ws.length) || [];
+    const shared = first.filter((w, i) => seen.get(w) >= need && first.indexOf(w) === i).slice(0, 4);
+    return shared.length ? shared.join(' ').toUpperCase() : bgShortName(g.txns[0].desc);
+  }
+  const bgMostCommonCat = (txns) => { const c = new Map(); let best = null, n = 0; txns.forEach(t => { if (!t.cat) return; const v = (c.get(t.cat) || 0) + 1; c.set(t.cat, v); if (v > n) { n = v; best = t.cat; } }); return best; };
+  const bgPlural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
+
   function bgRenderReview(box) {
     const B = data.budget, ctx = bgCtx();
     // what's waiting, plus anything filed during this visit (kept in place, marked filed, so rows don't jump or vanish)
@@ -3904,79 +4148,230 @@ const App = (function () {
     const withSug = pending.filter(t => t.cat).length, filedHere = list.length - pending.length;
     const top = el('div', 'bg-rev-top');
     top.appendChild(bgText('span', 'bg-rev-count', pending.length ? pending.length + ' to review' + (withSug < pending.length ? ' · ' + (pending.length - withSug) + ' without a suggestion' : '') : 'All filed'));
+    const seg = el('div', 'seg bg-rev-mode'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Show');
+    [['merchant', 'By merchant'], ['each', 'One by one']].forEach(([k, l]) => { const b = bgBtn(bgRevMode === k ? 'active' : '', l, () => { bgRevMode = k; bgShow = 150; render(); }); b.setAttribute('aria-pressed', String(bgRevMode === k)); seg.appendChild(b); });
+    top.appendChild(seg);
     if (filedHere) top.appendChild(bgBtn('ghost', 'Hide ' + filedHere + ' filed', () => { bgFiledNow.clear(); render(); }));
+    if (pending.length) top.appendChild(bgBtn('ghost', 'Ask an AI to sort these…', bgOpenAiSort));
     if (withSug) top.appendChild(bgBtn('primary', 'Accept ' + (withSug === pending.length ? 'all ' : '') + withSug + ' suggested', () => {
       pending.forEach(t => { if (t.cat) { t.ok = true; bgLearn(t); } }); bgRefreshPending(bgCtx()); persist(); render();
-      bgToastUndo('Filed ' + withSug + ' transaction' + (withSug === 1 ? '' : 's'));
+      bgToastUndo('Filed ' + bgPlural(withSug, 'transaction'));
     }));
     box.appendChild(top);
-    box.appendChild(bgText('p', 'pj-muted bg-hint', 'Choosing a category files the transaction and saves it straight away. ✓ accepts the suggestion as it is. Tick “Always” to file this merchant automatically from now on. Every choice also teaches the suggestions.'));
-    const refocus = (id, sel) => { const r = Array.from(document.querySelectorAll('.bg-rev-row')).find(x => x.dataset.id === id); const e = r && r.querySelector(sel); if (e) e.focus(); };
-    // file one transaction under a category (saved at once); changing a filed one moves it, and what was learned moves with it
-    const file = (t, cat, src) => {
-      if (t.ok && t.cat && t.cat !== cat) bgUnlearn(t);
-      const again = t.ok && t.cat === cat;
-      t.cat = cat; t.ok = true; t.src = src; if (!again) bgLearn(t);
-      bgFiledNow.add(t.id);
-      return bgRefreshPending(bgCtx());
+    box.appendChild(bgText('p', 'pj-muted bg-hint', bgRevMode === 'merchant'
+      ? 'Each line is one merchant. Choosing a category files all of its waiting transactions and saves straight away; File accepts the suggestion as it is. Tick “Always” to file this merchant automatically from now on.'
+      : 'Choosing a category files the transaction and saves it straight away. ✓ accepts the suggestion as it is. Tick “Always” to file this merchant automatically from now on. Every choice also teaches the suggestions.'));
+    const refocus = (sel) => { const e = document.querySelector(sel); if (e) e.focus(); };
+    const ruleBox = (desc, cat, onTick) => {   // the "Always" checkbox: a rule for this merchant
+      const mk = bgRuleText(desc), rule = mk ? B.rules.find(x => x.text === mk) : null;
+      const alw = el('label', 'bg-always'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!(rule && cat && rule.cat === cat);
+      alw.appendChild(cb); alw.appendChild(bgText('span', null, 'Always'));
+      alw.title = mk ? 'Rule: file every transaction containing “' + mk + '” in this category automatically' : '';
+      if (!mk) alw.hidden = true;
+      cb.onchange = () => onTick(cb, mk);
+      return { alw, cb, mk };
     };
-    const rows = el('div', 'bg-rev');
-    list.slice(0, bgShow).forEach(t => {
-      const filed = t.ok, c = t.cat && ctx.catById.get(t.cat);
+    const tickRule = (cb, mk, cat, fileWaiting, focusSel) => {
+      if (!mk) return;
+      if (cb.checked) {
+        if (!cat) { cb.checked = false; toast('Choose a category first, then tick Always.'); return; }
+        const ex = B.rules.find(x => x.text === mk);
+        if (ex) ex.cat = cat; else if (B.rules.length < BG_LIM.rules) B.rules.push({ id: bgId(), text: mk, cat });
+        else { cb.checked = false; toast('That’s the most rules a budget can hold.'); return; }
+        fileWaiting();
+        const moved = bgRefreshPending(bgCtx()); persist(); render(); refocus(focusSel);
+        bgToastUndo('Rule added: “' + mk + '” → ' + ((bgCat(cat) || {}).name || '') + (moved ? ' (' + moved + ' more filed)' : ''));
+      } else {
+        B.rules = B.rules.filter(x => !(x.text === mk && x.cat === cat));
+        persist(); render(); refocus(focusSel);
+        bgToastUndo('Rule removed: “' + mk + '”');
+      }
+    };
+    // one transaction
+    const revRow = (t) => {
+      const filed = t.ok, c = t.cat && ctx.catById.get(t.cat), rowSel = '.bg-rev-row[data-id="' + t.id + '"] ';
       const r = el('div', 'bg-rev-row' + (filed ? ' filed' : '')); r.dataset.id = t.id;
       const info = el('div', 'bg-rev-info');
       const l1 = el('div', 'bg-rev-l1'); l1.appendChild(bgText('span', 'bg-rev-date', bgDayLabel(t.date))); l1.appendChild(bgText('span', 'bg-rev-desc', t.desc));
       info.appendChild(l1);
-      const a = bgAcct(t.acct), why = filed ? 'Filed' + (c ? ' under ' + c.name : '') + (t.src === 'rule' ? ' by your rule' : '') : bgWhy(t, ctx);
+      const a = bgAcct(t.acct), why = filed ? 'Filed' + (c ? ' under ' + c.name : '') + (t.src === 'rule' ? ' by your rule' : t.src === 'ai' ? ' (sorted by AI)' : '') : bgWhy(t, ctx);
       info.appendChild(bgText('div', 'pj-muted bg-rev-sub', (a ? a.name : '') + (why ? ' · ' + why : '')));
       r.appendChild(info);
       r.appendChild(bgText('span', 'bg-amt ' + (t.amt > 0 ? 'in' : 'out'), moneySigned(t.amt)));
       const act = el('div', 'bg-rev-act');
       const sel = bgCatSelect(t.cat); sel.setAttribute('aria-label', 'Category for ' + t.desc);
-      const mk = bgRuleText(t.desc), rule = mk ? B.rules.find(x => x.text === mk) : null;
-      const alw = el('label', 'bg-always'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = !!(rule && rule.cat === t.cat && t.cat);
-      alw.appendChild(cb); alw.appendChild(bgText('span', null, 'Always'));
-      alw.title = mk ? 'Rule: file every transaction containing “' + mk + '” in this category automatically' : '';
-      if (!mk) alw.hidden = true;
+      const rb = ruleBox(t.desc, t.cat, (cb, mk) => tickRule(cb, mk, t.cat, () => { if (!t.ok) bgFileTxn(t, t.cat, 'manual'); }, rowSel + '.bg-always input'));
       const ok = bgBtn('primary bg-ok', '✓', () => {
         if (filed) return;
         if (!t.cat) { sel.focus(); toast('Choose a category first.'); return; }
-        const moved = file(t, t.cat, t.src === 'rule' || t.src === 'transfer' ? t.src : 'manual'); persist(); render(); refocus(t.id, 'select');
-        if (moved) bgToastUndo(moved + ' similar transaction' + (moved === 1 ? '' : 's') + ' updated to match');
+        bgFileTxn(t, t.cat, t.src === 'rule' || t.src === 'transfer' ? t.src : 'manual');
+        const moved = bgRefreshPending(bgCtx()); persist(); render(); refocus(rowSel + 'select');
+        if (moved) bgToastUndo(bgPlural(moved, 'similar transaction') + ' updated to match');
       }, filed ? 'Filed' : 'Accept the suggested category for ' + t.desc);
       if (filed) { ok.classList.remove('primary'); ok.classList.add('ghost', 'done'); ok.disabled = true; ok.title = 'Filed'; }
       else ok.disabled = !t.cat;
       sel.onchange = () => {
         if (!sel.value) { sel.value = t.cat || ''; return; }
-        const moved = file(t, sel.value, 'manual');
-        // a rule for this merchant follows the new category
-        if (cb.checked && mk) { const ex = B.rules.find(x => x.text === mk); if (ex) ex.cat = t.cat; }
-        persist(); render(); refocus(t.id, 'select');
-        const cn = (bgCat(t.cat) || {}).name || '';
-        bgToastUndo('Filed under ' + cn + (moved ? ' · ' + moved + ' similar updated' : ''));
+        bgFileTxn(t, sel.value, 'manual');
+        if (rb.cb.checked && rb.mk) { const ex = B.rules.find(x => x.text === rb.mk); if (ex) ex.cat = t.cat; }   // a rule follows the new category
+        const moved = bgRefreshPending(bgCtx()); persist(); render(); refocus(rowSel + 'select');
+        bgToastUndo('Filed under ' + ((bgCat(t.cat) || {}).name || '') + (moved ? ' · ' + moved + ' similar updated' : ''));
       };
-      cb.onchange = () => {
-        if (!mk) return;
-        if (cb.checked) {
-          if (!t.cat) { cb.checked = false; sel.focus(); toast('Choose a category first, then tick Always.'); return; }
-          const ex = B.rules.find(x => x.text === mk);
-          if (ex) ex.cat = t.cat; else if (B.rules.length < BG_LIM.rules) B.rules.push({ id: bgId(), text: mk, cat: t.cat });
-          else { cb.checked = false; toast('That’s the most rules a budget can hold.'); return; }
-          if (!t.ok) file(t, t.cat, 'manual');
-          const moved = bgRefreshPending(bgCtx()); persist(); render(); refocus(t.id, '.bg-always input');
-          bgToastUndo('Rule added: “' + mk + '” → ' + ((bgCat(t.cat) || {}).name || '') + (moved ? ' (' + moved + ' more filed)' : ''));
-        } else {
-          B.rules = B.rules.filter(x => !(x.text === mk && x.cat === t.cat));
-          persist(); render(); refocus(t.id, '.bg-always input');
-          bgToastUndo('Rule removed: “' + mk + '”');
-        }
+      act.appendChild(sel); act.appendChild(rb.alw); act.appendChild(ok);
+      r.appendChild(act);
+      return r;
+    };
+    const rows = el('div', 'bg-rev');
+    if (bgRevMode === 'each') {
+      list.slice(0, bgShow).forEach(t => rows.appendChild(revRow(t)));
+      box.appendChild(rows);
+      if (list.length > bgShow) box.appendChild(bgBtn('ghost bg-more', 'Show more (' + (list.length - bgShow) + ' left)', () => { bgShow += 150; render(); }));
+      return;
+    }
+    // by merchant
+    const groups = bgGroups(list);
+    groups.slice(0, bgShow).forEach((g, gi) => {
+      const wait = g.txns.filter(t => !t.ok), filed = !wait.length, cat = bgMostCommonCat(wait.length ? wait : g.txns), c = cat && ctx.catById.get(cat);
+      const name = bgGroupName(g), grpSel = '.bg-grp[data-g="' + gi + '"] ';
+      const r = el('div', 'bg-rev-row bg-grp' + (filed ? ' filed' : '')); r.dataset.g = String(gi);
+      const info = el('div', 'bg-rev-info');
+      const l1 = el('div', 'bg-rev-l1'); l1.appendChild(bgText('span', 'bg-rev-desc', name)); l1.appendChild(bgText('span', 'bg-rev-date', bgPlural(g.txns.length, 'transaction')));
+      info.appendChild(l1);
+      const dates = g.txns.map(t => t.date).sort(), span = dates[0] === dates[dates.length - 1] ? bgDayLabel(dates[0]) : bgDayLabel(dates[0]) + ' – ' + bgDayLabel(dates[dates.length - 1]);
+      const why = filed ? 'Filed' + (c ? ' under ' + c.name : '') : (wait[0] && wait[0].cat ? bgWhy(wait.find(t => t.cat === cat) || wait[0], ctx) : 'No suggestion yet');
+      info.appendChild(bgText('div', 'pj-muted bg-rev-sub', span + (why ? ' · ' + why : '')));
+      const tog = bgBtn('linkbtn bg-grp-tog', (bgRevOpen.has(g.key) ? 'Hide' : 'Show') + ' ' + (g.txns.length === 1 ? 'it' : 'all ' + g.txns.length), () => { if (bgRevOpen.has(g.key)) bgRevOpen.delete(g.key); else bgRevOpen.add(g.key); render(); });
+      tog.setAttribute('aria-expanded', String(bgRevOpen.has(g.key)));
+      info.appendChild(tog);
+      r.appendChild(info);
+      r.appendChild(bgText('span', 'bg-amt ' + (g.dir === 'in' ? 'in' : 'out'), moneySigned(g.total)));
+      const act = el('div', 'bg-rev-act');
+      const sel = bgCatSelect(cat); sel.setAttribute('aria-label', 'Category for every transaction from ' + name);
+      const fileAll = (to, src) => { const n = wait.length; wait.forEach(t => bgFileTxn(t, to, src)); return n; };
+      const rb = ruleBox(g.txns[0].desc, cat, (cb, mk) => tickRule(cb, mk, sel.value || cat, () => fileAll(sel.value || cat, 'manual'), grpSel + '.bg-always input'));
+      const ok = bgBtn('primary bg-ok bg-grp-ok', filed ? '✓' : 'File ' + wait.length, () => {
+        if (filed) return;
+        if (!sel.value) { sel.focus(); toast('Choose a category first.'); return; }
+        const n = fileAll(sel.value, 'manual'), moved = bgRefreshPending(bgCtx()); persist(); render(); refocus(grpSel + 'select');
+        bgToastUndo('Filed ' + bgPlural(n, 'transaction') + ' from ' + name + (moved ? ' · ' + moved + ' similar updated' : ''));
+      }, filed ? 'Filed' : 'File all ' + wait.length + ' from ' + name);
+      if (filed) { ok.classList.remove('primary'); ok.classList.add('ghost', 'done'); ok.disabled = true; ok.title = 'Filed'; }
+      else ok.disabled = !cat;
+      sel.onchange = () => {
+        if (!sel.value) { sel.value = cat || ''; return; }
+        // a filed group can be moved too: every transaction in it follows
+        const n = filed ? (g.txns.forEach(t => bgFileTxn(t, sel.value, 'manual')), g.txns.length) : fileAll(sel.value, 'manual');
+        if (rb.cb.checked && rb.mk) { const ex = B.rules.find(x => x.text === rb.mk); if (ex) ex.cat = sel.value; }
+        const moved = bgRefreshPending(bgCtx()); persist(); render(); refocus(grpSel + 'select');
+        bgToastUndo('Filed ' + bgPlural(n, 'transaction') + ' from ' + name + ' under ' + ((bgCat(sel.value) || {}).name || '') + (moved ? ' · ' + moved + ' similar updated' : ''));
       };
-      act.appendChild(sel); act.appendChild(alw); act.appendChild(ok);
+      act.appendChild(sel); act.appendChild(rb.alw); act.appendChild(ok);
       r.appendChild(act);
       rows.appendChild(r);
+      if (bgRevOpen.has(g.key)) { const inner = el('div', 'bg-rev bg-grp-inner'); g.txns.forEach(t => inner.appendChild(revRow(t))); rows.appendChild(inner); }
     });
     box.appendChild(rows);
-    if (list.length > bgShow) box.appendChild(bgBtn('ghost bg-more', 'Show more (' + (list.length - bgShow) + ' left)', () => { bgShow += 150; render(); }));
+    if (groups.length > bgShow) box.appendChild(bgBtn('ghost bg-more', 'Show more (' + (groups.length - bgShow) + ' merchants left)', () => { bgShow += 150; render(); }));
+  }
+
+  /* ---- Asking an AI to sort merchants ----
+     Tasks never contacts an AI. It writes a list for you to copy into one (merchant names, whether each is money in or
+     out, and your category names: no dates, amounts or accounts), and reads the answer you paste back. The answer is
+     untrusted text: only numbers from the list and names of your own categories are used, and you see every choice
+     before anything is filed. */
+  const BG_AI_MAX = 300;          // merchants per list (the biggest first; the rest go in the next round)
+  let bgAiAsk = null;             // the list last made, kept for this session so a later paste still matches it
+  function bgAiItems() {
+    const waiting = data.budget.txns.filter(t => !t.ok && t.src !== 'transfer');
+    return bgGroups(waiting).slice(0, BG_AI_MAX).map((g, i) => ({ n: i + 1, key: g.key, dir: g.dir, name: bgGroupName(g), count: g.txns.length }));
+  }
+  function bgAiPrompt(items) {
+    const B = data.budget, names = (k) => B.cats.filter(c => c.kind === k).map(c => c.name).join('; ');
+    return 'Please sort each merchant below into one of my budget categories.\n\n' +
+      'Reply with one line per merchant, in exactly this form:\nnumber | category\n\n' +
+      'Use only the category names listed below, spelled exactly as written. If you are not sure, write ? as the category.\n' +
+      '"in" means money coming in to me (income, refunds); "out" means money going out.\n\n' +
+      'Spending categories: ' + names('expense') + '\n' +
+      'Income categories: ' + names('income') + '\n' +
+      'Transfer categories (money moved between my own accounts, credit card payments): ' + names('transfer') + '\n\n' +
+      'Merchants:\n' + items.map(it => it.n + ' | ' + it.dir + ' | ' + it.name).join('\n') + '\n';
+  }
+  // Reads an answer: "12 | Groceries", "12. Groceries", "12 | out | SAFEWAY | Groceries" all work. Returns number → category id.
+  function bgAiRead(text, items) {
+    const picks = new Map(); let unused = 0, unsure = 0;
+    const norm = (s) => String(s).toLowerCase().replace(/[*_`"“”'‘’]/g, '').replace(/\band\b/g, '&').replace(/\s+/g, ' ').replace(/[.;,:!]+$/, '').trim();
+    const byName = new Map(); data.budget.cats.forEach(c => { const k = norm(c.name); if (k && !byName.has(k)) byName.set(k, c.id); });
+    const byN = new Map(items.map(it => [it.n, it]));
+    String(text || '').slice(0, 300000).split(/\r?\n/).slice(0, 5000).forEach(raw => {
+      const line = raw.replace(/^[\s>*•\-–—]+/, '').replace(/`/g, '').trim();
+      const m = line.match(/^(\d{1,4})\s*[|:.)\]=,→\-–—]*\s*(.*)$/); if (!m || !m[2]) return;
+      const it = byN.get(Number(m[1])); if (!it) { unused++; return; }
+      const rest = m[2].trim(), parts = rest.split('|').map(s => s.trim()).filter(Boolean);
+      const cid = byName.get(norm(rest)) || (parts.length ? byName.get(norm(parts[parts.length - 1])) : null);
+      if (cid) picks.set(it.n, cid); else if (/^\?$/.test(parts[parts.length - 1] || rest)) unsure++; else unused++;
+    });
+    return { picks, unused, unsure };
+  }
+  function bgOpenAiSort() {
+    const B = data.budget;
+    if (!bgAiAsk || !bgAiAsk.items.every(it => B.txns.some(t => !t.ok && bgGroupKey(t) === it.key))) { const items = bgAiItems(); bgAiAsk = { items, text: bgAiPrompt(items) }; }
+    const items = bgAiAsk.items, total = new Set(B.txns.filter(t => !t.ok && t.src !== 'transfer').map(bgGroupKey)).size;
+    const ov = el('div', 'overlay'); ov.style.display = 'flex'; ov.style.zIndex = '120';
+    const box = el('div', 'modal bg-ai'); box.style.maxWidth = '620px'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Ask an AI to sort merchants');
+    const head = el('div', 'modal-head'); head.appendChild(bgText('strong', 'grow', 'Ask an AI to sort these'));
+    const shut = () => { ov.remove(); document.removeEventListener('keydown', onKey, true); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } };
+    const x = el('button', 'iconbtn', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = shut; head.appendChild(x);
+    const body = el('div', 'modal-body bg-ai-body');
+    const P = (t, cls) => bgText('p', cls || 'fs-p', t);
+    body.appendChild(P('Copy this list into an AI chat (Confer, for example), then paste its answer below. You review every choice before anything is filed.'));
+    body.appendChild(P('The list holds ' + bgPlural(items.length, 'merchant name') + (total > items.length ? ' (the ' + items.length + ' with the most transactions; the other ' + (total - items.length) + ' come in the next round)' : '') + ', whether each is money in or out, and your category names. It holds no dates, amounts or account names. Tasks itself never contacts an AI: the list leaves Standard Notes only when you paste it somewhere.', 'fs-p fs-muted'));
+    body.appendChild(bgText('h4', 'fs-h', '1. Copy the list'));
+    const out = el('textarea', 'fs-text bg-ai-text'); out.readOnly = true; out.value = bgAiAsk.text; out.setAttribute('aria-label', 'List for the AI');
+    const r1 = el('div', 'fs-row'); const st1 = bgText('span', 'fs-status', ''); st1.setAttribute('role', 'status');
+    r1.appendChild(bgBtn('primary', 'Copy the list', () => copyPlain(bgAiAsk.text, (ok) => { st1.textContent = ok ? 'Copied. Paste it into the AI chat.' : 'Copying was blocked here: select the text above and copy it.'; if (!ok) { out.focus(); out.select(); } })));
+    r1.appendChild(st1);
+    body.appendChild(out); body.appendChild(r1);
+    body.appendChild(bgText('h4', 'fs-h', '2. Paste the AI’s answer'));
+    const ans = el('textarea', 'fs-text bg-ai-answer'); ans.setAttribute('aria-label', 'The AI’s answer'); ans.placeholder = '1 | Groceries\n2 | Paycheck\n…';
+    const r2 = el('div', 'fs-row'); const st2 = bgText('span', 'fs-status', ''); st2.setAttribute('role', 'status');
+    const pv = el('div', 'bg-ai-preview');
+    r2.appendChild(bgBtn('primary', 'Read the answer', () => {
+      const res = bgAiRead(ans.value, items);
+      pv.textContent = '';
+      if (!res.picks.size) { st2.textContent = 'No lines matched the list. The answer should have lines like “12 | Groceries”, using your category names.'; return; }
+      st2.textContent = bgPlural(res.picks.size, 'merchant') + ' sorted' + (res.unsure ? ' · ' + res.unsure + ' left for you (the AI wasn’t sure)' : '') + (res.unused ? ' · ' + bgPlural(res.unused, 'line') + ' not used' : '') + '. Check them, then file.';
+      const rows = el('div', 'bg-rev'), sels = [];
+      items.forEach(it => {
+        const cid = res.picks.get(it.n); if (!cid) return;
+        const row = el('div', 'bg-rev-row bg-ai-row');
+        const info = el('div', 'bg-rev-info'); const l1 = el('div', 'bg-rev-l1');
+        l1.appendChild(bgText('span', 'bg-rev-desc', it.name)); l1.appendChild(bgText('span', 'bg-rev-date', (it.dir === 'in' ? 'money in · ' : '') + bgPlural(it.count, 'transaction')));
+        info.appendChild(l1); row.appendChild(info);
+        const s = bgCatSelect(cid, { none: '— Skip —' }); s.setAttribute('aria-label', 'Category for ' + it.name); sels.push([it, s]);
+        row.appendChild(s); rows.appendChild(row);
+      });
+      pv.appendChild(rows);
+      const fr = el('div', 'fs-row');
+      fr.appendChild(bgBtn('primary', 'File them', () => {
+        let n = 0, m = 0;
+        sels.forEach(([it, s]) => {
+          if (!s.value || !bgCat(s.value)) return;
+          const waiting = data.budget.txns.filter(t => !t.ok && bgGroupKey(t) === it.key);
+          if (waiting.length) m++;
+          waiting.forEach(t => { bgFileTxn(t, s.value, 'ai'); n++; });
+        });
+        bgRefreshPending(bgCtx()); bgAiAsk = null; shut(); persist(); render();
+        bgToastUndo('Filed ' + bgPlural(n, 'transaction') + ' from ' + bgPlural(m, 'merchant'));
+      }));
+      fr.appendChild(bgBtn('ghost', 'Cancel', shut));
+      pv.appendChild(fr);
+    }));
+    r2.appendChild(st2);
+    body.appendChild(ans); body.appendChild(r2); body.appendChild(pv);
+    box.appendChild(head); box.appendChild(body); ov.appendChild(box); document.body.appendChild(ov);
+    ov.addEventListener('mousedown', (e) => { if (e.target === ov) shut(); });
+    document.addEventListener('keydown', onKey, true);
   }
 
   /* Transactions: one month at a time, filtered by account, category or text; click one to edit it. */
@@ -4292,6 +4687,7 @@ const App = (function () {
     // categories and monthly budgets
     const cs = el('section', 'bg-sec'); cs.appendChild(bgText('h3', 'bg-h3', 'Categories and monthly budgets'));
     cs.appendChild(bgText('p', 'pj-muted bg-hint', 'Give a spending category a monthly budget to see it on the Overview. Transfers between your own accounts (including card payments) aren’t counted as income or spending.'));
+    cs.appendChild(bgBtn('ghost', 'Suggest budgets from the last 3 months…', bgOpenSuggest));
     [['income', 'Income'], ['expense', 'Spending'], ['transfer', 'Transfers']].forEach(([k, label]) => {
       cs.appendChild(bgText('h4', 'bg-h4', label));
       B.cats.filter(c => c.kind === k).forEach(c => {
@@ -4356,6 +4752,8 @@ const App = (function () {
     lr.appendChild(bgText('span', 'bg-set-name', 'Learned from your choices: ' + new Set(B.learned.map(x => x[0])).size + ' merchant' + (new Set(B.learned.map(x => x[0])).size === 1 ? '' : 's')));
     if (B.learned.length) lr.appendChild(bgBtn('ghost', 'Forget', () => uiConfirm('Forget what Tasks has learned from your choices? Your rules and categories stay.', () => { B.learned = []; persist(); render(); })));
     ms.appendChild(lr);
+    if (B.recurIgnore.length) { const hr = el('div', 'bg-set-row'); hr.appendChild(bgText('span', 'bg-set-name', 'Hidden from bills and subscriptions: ' + B.recurIgnore.length));
+      hr.appendChild(bgBtn('ghost', 'Show them again', () => { B.recurIgnore = []; persist(); render(); })); ms.appendChild(hr); }
     const cr = el('label', 'bg-set-row'); cr.appendChild(bgText('span', 'bg-set-name', 'Currency'));
     const cur = el('select'); BG_CURRENCIES.forEach(c => { const o = el('option'); o.value = c; o.textContent = c; if (c === B.settings.currency) o.selected = true; cur.appendChild(o); });
     cur.onchange = () => { if (bgCurrencyOk(cur.value)) { B.settings.currency = cur.value; persist(); render(); } };
