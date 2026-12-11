@@ -55,6 +55,7 @@ const AUDIT = () => {
   if (document.querySelectorAll('style').length !== 1) bad.push(document.querySelectorAll('style').length + ' style elements');
   document.querySelectorAll('iframe,frame,object,embed,base,form,portal,meta[http-equiv="refresh" i],link:not(.sn-theme)').forEach(e => bad.push('element <' + e.tagName.toLowerCase() + '>'));
   document.querySelectorAll('a[href]').forEach(a => { const h = a.getAttribute('href'); if (!/^(https?:\/\/|mailto:|#$|data:application\/octet-stream;base64,)/i.test(h)) bad.push('link to ' + h.slice(0, 70)); if (a.target && a.target !== '_blank') bad.push('link target ' + a.target); });
+  document.querySelectorAll('a.cl-contact-email').forEach(a => { if (!/^mailto:[^?&#=]+@[A-Za-z0-9.-]+$/.test(a.getAttribute('href'))) bad.push('contact email link adds more than an address: ' + a.getAttribute('href').slice(0, 70)); });
   document.querySelectorAll('img').forEach(i => { const s = i.getAttribute('src') || ''; if (!/^(data:image\/(png|jpeg|gif|webp);base64,|blob:)/.test(s)) bad.push('image from ' + s.slice(0, 70)); });
   document.querySelectorAll('svg *').forEach(s => { if (/^(script|foreignobject|a|use|image|animate|set|feimage)$/i.test(s.tagName)) bad.push('active svg element <' + s.tagName + '>'); });
   document.querySelectorAll('[style]').forEach(e => { if (/url\(|expression\(|@import|javascript:/i.test(e.getAttribute('style'))) bad.push('inline style loads something: ' + e.getAttribute('style').slice(0, 70)); });
@@ -179,7 +180,7 @@ const hasText = (S, t) => S.f().evaluate((t) => document.body.innerText.includes
 
 /* ---------- every screen and dialog ---------- */
 async function walkAll(S, o = {}) {
-  const views = ['list', 'kanban', 'projects', 'agenda', 'calendar', 'matrix', 'focus', 'plan', 'budget'];
+  const views = ['list', 'kanban', 'projects', 'clients', 'agenda', 'calendar', 'matrix', 'focus', 'plan', 'budget'];
   for (const v of views) await S.step('view ' + v, () => S.view(v));
   await S.step('task editor', async () => { await S.view('list'); await S.click(`.card[data-id="${o.task || 'toString'}"] .card-title`); await S.f().waitForSelector('#overlay.open', { timeout: 3000 }); });
   await S.step('task editor: notes preview', () => S.click('#m_notesToggle'));
@@ -252,6 +253,25 @@ async function walkAll(S, o = {}) {
   await S.step('budget: closing last month', async () => { await S.click('.bg-month button[aria-label="Previous month"]'); });
   await S.step('budget: an earlier month', async () => { await S.click('.bg-month button[aria-label="Previous month"]'); });
   await S.step('budget: money in filed as a transfer, asked again', async () => { await S.click('.bg-tabs button:has-text("Overview")'); await S.click('.bg-recheck-ask'); await S.f().waitForSelector('.bg-flag.ask', { timeout: 3000 }); });
+  if (o.clients === false) return;
+  const toList = async () => { await S.view('clients'); if (await S.f().$('.cl-page .pj-back')) await S.click('.cl-page .pj-back'); };
+  await S.step('clients: list and needs attention', async () => { await toList(); if (await S.f().$('.cl > .pj-head .pj-seg button[aria-selected="false"]:has-text("Clients")')) await S.click('.cl > .pj-head .pj-seg button:has-text("Clients")'); });
+  await S.step('clients: archived', () => S.click('.cl-filter button:has-text("Archived")'));
+  await S.step('clients: a client', async () => { await S.click('.cl-filter button:has-text("All")'); await S.click('.cl-row >> nth=0'); await S.f().waitForSelector('.cl-page', { timeout: 3000 }); });
+  await S.step('clients: editing a contact', () => S.click('.cl-contact .pj-log-act:has-text("Edit") >> nth=0'));
+  await S.step('clients: adding a contact', async () => { await S.click('.cl-form button:has-text("Cancel")'); await S.click('.cl-add'); });
+  await S.step('clients: follow-up from the history', async () => { await S.click('.cl-form button:has-text("Cancel")'); await S.click('.cl-page .pj-log-fu-btn >> nth=0'); });
+  await S.step('clients: client editor', () => S.click('.cl-page .pj-acts button:has-text("Edit client")'));
+  await S.dismiss();
+  await S.step('clients: new deal editor', () => S.click('.cl-page .pj-acts button:has-text("+ New deal")'));
+  await S.dismiss();
+  await S.step('clients: board filtered to a client', () => S.click('.cl-page .pj-acts button:has-text("Open tasks on Board")'));
+  await S.step('clients: pipeline', async () => { await toList(); await S.click('.cl > .pj-head .pj-seg button:has-text("Pipeline")'); });
+  await S.step('clients: why a deal was lost', () => S.f().selectOption('.cl-card select >> nth=0', 'lost'));
+  await S.dismiss();
+  await S.step('clients: a deal’s page', async () => { await S.click('.cl-card .cl-card-name >> nth=0'); await S.f().waitForSelector('.pj-page', { timeout: 3000 }); });
+  await S.step('clients: a deal’s editor', () => S.click('.pj-acts button:has-text("Edit project")'));
+  await S.dismiss();
 }
 
 /* ---------- the checks ---------- */
@@ -430,6 +450,11 @@ test('browser/no-double-escaping', async (env) => {
   await S.click('.pj-tabs button:has-text("Log")'); await look('project log', 'Log ' + T); await look('project log link', 'Doc ' + T);
   await S.click('.pj-log-act:has-text("Edit") >> nth=0'); await look('project log editor', 'Log ' + T); await S.click('.pj-tabs button:has-text("Tasks")');
   await S.click('.pj-acts button:has-text("Edit project")'); await look('project editor', 'Project ' + T); await S.dismiss();
+  await S.view('clients'); await look('clients', 'Client ' + T);
+  await S.click('.cl-row >> nth=0'); await look('client page', 'Contact notes ' + T); await look('client history', 'Client log ' + T); await look('client next step', 'Next ' + T);
+  await S.click('.cl-contact .pj-log-act:has-text("Edit") >> nth=0'); await look('contact editor', 'Role ' + T); await S.click('.cl-form button:has-text("Cancel")');
+  await S.click('.cl-page .pj-acts button:has-text("Edit client")'); await look('client editor', 'Source ' + T); await S.dismiss();
+  await S.click('.cl-page .pj-back'); await S.click('.cl > .pj-head .pj-seg button:has-text("Pipeline")'); await look('pipeline', 'Deal ' + T);
   await S.view('list'); await S.click('.card[data-id="t1aaaaaa"] .card-title'); await look('task editor', 'Task ' + T);
   await S.click('#m_notesToggle'); await look('notes preview', 'link ' + T); await S.dismiss();
   await S.overflow('Statistics'); await look('statistics', 'tag ' + T); await S.click('#stats_templates'); await look('templates', 'Template ' + T); await S.dismiss();
@@ -749,6 +774,48 @@ test('browser/money-in-is-asked', async (env) => {
   if (!(await S.f().$('.bg-recheck'))) p.push('money in filed as a transfer by a guess is not pointed out');
   else { await S.click('.bg-recheck-ask'); await sleep(SAVE_WAIT); t = await saved(); if (by('DEPOSIT TRANSFER FROM ACME').ok !== false) p.push('“Ask me about each” did not bring the deposit back to Review'); }
   await S.audit('money in');
+  await S.finish();
+  return p;
+});
+
+test('browser/clients-and-pipeline', async (env) => {
+  // Clients keep their links straight: a follow-up from a client's log, a deal's stage dates, the Board filtered to a
+  // client, and deleting a client (its projects stay, unlinked). Every link reloads intact through the note's checks.
+  const S = await session(env); const p = S.problems;
+  const b = N.cleanBoard('plain');
+  b.tasks.t5aaaaaa = { id: 't5aaaaaa', title: 'Not for this client' }; b.order.c1aaaaaa.push('t5aaaaaa');
+  await S.open(JSON.stringify(b));
+  const saved = async () => { const s = await S.saves(); return s.length ? JSON.parse(s[s.length - 1].text) : null; };
+  await S.view('clients'); await S.click('.cl-row >> nth=0');
+  // a follow-up from the client's own log
+  await S.click('.cl-page .pj-log-item:has-text("Client log") .pj-log-fu-btn'); await S.click('.pj-log-follow button:has-text("Add task")'); await sleep(SAVE_WAIT);
+  let d = await saved(); const fu = d && Object.values(d.tasks).find(t => t.followUpOf === 'l2aaaaaa');
+  if (!fu) p.push('a follow-up from a client’s log is not linked to its entry');
+  else if (fu.project) p.push('a follow-up from a client’s log was put in a project');
+  // a deal moves through the pipeline, keeping its dates
+  await S.click('.cl-page .pj-back'); await S.click('.cl > .pj-head .pj-seg button:has-text("Pipeline")');
+  await S.f().selectOption('.cl-card:has-text("Deal plain") select', 'won'); await sleep(SAVE_WAIT);
+  d = await saved(); let deal = d.projects.find(x => x.id === 'p2aaaaaa');
+  if (!(deal.status === 'planning' && deal.wonAt === N.day(0) && deal.stageAt === N.day(0))) p.push('winning a deal did not make it a dated Planning project: ' + JSON.stringify({ s: deal.status, w: deal.wonAt }));
+  await S.f().selectOption('.cl-card:has-text("Deal plain") select', 'lost'); await S.f().fill('.cl-lost input', 'Too costly'); await S.click('.cl-lost button:has-text("Save")'); await sleep(SAVE_WAIT);
+  d = await saved(); deal = d.projects.find(x => x.id === 'p2aaaaaa');
+  if (!(deal.status === 'lost' && deal.lostAt === N.day(0) && deal.wonAt === null && deal.lostReason === 'Too costly')) p.push('losing a deal did not keep the date and reason: ' + JSON.stringify(deal));
+  // everything reloads intact
+  await S.open(JSON.stringify(d));
+  await S.view('clients'); await S.click('.cl > .pj-head .pj-seg button:has-text("Clients")'); await S.click('.cl-row >> nth=0');
+  if (!(await S.f().$('.cl-page .pj-log-item:has-text("Client log") .pj-log-fus'))) p.push('after reloading, the client’s log entry lost its follow-up task');
+  // the Board filtered to the client
+  await S.click('.cl-page .pj-acts button:has-text("Open tasks on Board")');
+  const board = await S.f().evaluate(() => (document.querySelector('.kanban') || {}).innerText || '');
+  if (!/Task plain/.test(board) || /Not for this client/.test(board)) p.push('the Board filtered to a client shows the wrong tasks');
+  // deleting the client keeps its projects, unlinked, and drops the follow-up's link
+  await S.view('clients'); if (!(await S.f().$('.cl-page'))) await S.click('.cl-row >> nth=0');
+  await S.click('.cl-page .pj-acts button:has-text("Edit client")'); await S.click('.pj-editor .pj-del'); await S.click('.modal-foot button:has-text("OK")'); await sleep(SAVE_WAIT);
+  d = await saved();
+  if (d.clients.length) p.push('the client was not deleted');
+  if (d.projects.length !== 2 || d.projects.some(x => x.client)) p.push('deleting a client did not keep its projects, unlinked');
+  if (Object.values(d.tasks).some(t => t.followUpOf === 'l2aaaaaa')) p.push('a follow-up still points at a deleted client’s log');
+  await S.audit('clients');
   await S.finish();
   return p;
 });

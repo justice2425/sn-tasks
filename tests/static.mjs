@@ -385,6 +385,19 @@ export function runStatic(root, pins, pinsFormat) {
     return [];
   });
 
+  /* ---- the save on closing respects read-only ---- */
+  // The bridge refuses too, but this layer must not be dropped quietly: every flushNow() sits under `if (… && !readOnly)`.
+  check('static/unload-respects-read-only', () => {
+    const p = [], calls = [];
+    walk.ancestor(ast, { CallExpression(n, anc) { if (n.callee.type === 'MemberExpression' && propName(n.callee) === 'flushNow') calls.push({ n, anc: anc.slice() }); } });
+    if (!calls.length) p.push('no flushNow() call found: the save on closing has moved; update this check');
+    calls.forEach(({ n, anc }) => {
+      const guarded = anc.some(a => a.type === 'IfStatement' && /(^|&&\s*)!readOnly(\s*&&|$)/.test(code(a.test).replace(/[()]/g, '')));
+      if (!guarded) p.push(`line ${line(n)}: flushNow() is not inside an if that requires !readOnly`);
+    });
+    return p;
+  });
+
   /* ---- reviewed functions pinned by hash ---- */
   // a reviewed function is the one function declaration with that name (or, for el/elH, the one const arrow)
   const fnDecls = {}, fnConsts = {};

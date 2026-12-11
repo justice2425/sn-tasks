@@ -16,7 +16,7 @@
        SN bridge uses postMessage, which CSP does not govern (see origin checks in SNBridge).
      - base-uri and form-action 'none' stop <base> hijacking and form submissions.
      A meta-tag CSP can't set frame-ancestors; embedding is handled by SNBridge's origin pinning. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-qgbTrOliYC4iDEajBAnotqjK2F6s+s+Kp2oHtn4hpVQ='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data:; img-src data: blob:; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-6cuxhJI/c0QnmlndH5jjxB9QbH+QyS4grnQB9fEuNYI='; style-src 'unsafe-inline' data: https://app.standardnotes.com http://localhost:* http://127.0.0.1:*; font-src data:; img-src data: blob:; connect-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
 <meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <title>Tasks</title>
@@ -691,6 +691,78 @@
     .pj-frow { grid-template-columns: 1fr; }
     .surface.has-board-nav.has-pj-bar .kanban { height: calc(100% - 52px - 52px); }
   }
+  .pj-st-lead, .pj-st-proposal, .pj-st-negotiating { color: color-mix(in srgb, #8e4ec6 72%, var(--fg)); }
+  .pj-st-lost { color: color-mix(in srgb, var(--danger) 62%, var(--fg)); }
+  .pj-deals-line { margin: -4px 0 0; font-size: 13.5px; }
+  .pj-client { color: var(--fg); }
+  .pj-deal { margin-top: -2px; }
+  .pj-log-src { font-size: 12.5px; }
+  /* ---- Clients and pipeline ---- */
+  .cl { --pj: var(--accent); }
+  .cl-st-prospect { color: color-mix(in srgb, #8e4ec6 72%, var(--fg)); }
+  .cl-st-active { color: color-mix(in srgb, var(--success) 62%, var(--fg)); }
+  .cl-st-partner { color: color-mix(in srgb, #0aa5b8 72%, var(--fg)); }
+  .cl-st-past, .cl-st-archived { color: var(--text-soft); }
+  .cl-row.cl-r-active { --pj: color-mix(in srgb, var(--success) 70%, var(--bg)); }
+  .cl-row.cl-r-prospect { --pj: color-mix(in srgb, #8e4ec6 65%, var(--bg)); }
+  .cl-row.cl-r-partner { --pj: color-mix(in srgb, #0aa5b8 65%, var(--bg)); }
+  .cl-row.cl-r-past, .cl-row.cl-r-archived { --pj: var(--line-strong); }
+  .cl-filter { align-self: flex-start; max-width: 100%; }
+  .cl-sec { display: flex; flex-direction: column; gap: 8px; }
+  .cl-sec-h { margin: 0; font-size: 15px; font-weight: 650; }
+  .cl-att { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--line-strong); border-left: 5px solid var(--warning); border-radius: 10px; }
+  .cl-att-row { display: flex; align-items: center; gap: 10px; font-size: 14px; padding: 2px 0; }
+  .cl-att-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+  .cl-att-name { font-weight: 650; margin-right: 8px; }
+  .cl-att-row.warn .cl-att-name { color: color-mix(in srgb, var(--danger) 75%, var(--fg)); }
+  .cl-att-row button { flex: 0 0 auto; min-height: 32px; }
+  .cl-next-meta.late, .cl-next-state.late { color: color-mix(in srgb, var(--danger) 75%, var(--fg)); font-weight: 600; }
+  .cl-next-state { font-size: 13px; }
+  .cl-next-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .cl-next-row input[type=text] { flex: 1 1 240px; min-width: 0; width: auto; }
+  .cl-next-row input[type=date] { flex: 0 0 auto; width: auto; }
+  .cl-next-row button { flex: 0 0 auto; }
+  .cl input[type=text], .cl input[type=date], .cl input[type=email], .cl input[type=tel], .cl textarea, .cl select:not(.pj-status-sel) {
+    padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg); color: var(--fg); font: inherit; box-sizing: border-box; max-width: 100%; }
+  .cl-next-row button, .cl .pj-acts select { min-height: 38px; }
+  .cl-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cl-tag { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--text-soft); overflow-wrap: anywhere; }
+  .cl-contacts { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+  .cl-contact { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 8px; min-width: 0; }
+  .cl-contact-name { font-weight: 600; overflow-wrap: anywhere; }
+  .cl-contact-lines { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; overflow-wrap: anywhere; }
+  a.cl-contact-email { color: var(--accent); }
+  .cl-contact-phone { user-select: all; -webkit-user-select: all; }
+  .cl-contact-notes { font-size: 13px; color: var(--text-soft); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cl-contact-acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .cl-form { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 8px; min-width: 0; }
+  .cl-form .cl-contact-acts button { min-height: 36px; }
+  .cl-add { align-self: flex-start; min-height: 36px; }
+  .cl-arch { flex-direction: row !important; align-items: center; gap: 8px !important; font-size: 14px; }
+  .cl-arch input { width: auto !important; }
+  .cl-pipe-sum { margin: 0; font-size: 14px; }
+  .cl-pipe-tip { margin: 6px 0 0; font-size: 13px; }
+  .cl-pipe { display: grid; grid-template-columns: repeat(5, minmax(160px, 1fr)); gap: 10px; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+  .cl-col { display: flex; flex-direction: column; gap: 8px; min-height: 140px; padding: 8px; border: 1px solid var(--line-strong); border-radius: 10px; background: color-mix(in srgb, var(--fg) 3%, var(--bg)); min-width: 0; }
+  .cl-col.over { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .cl-col-head { display: flex; align-items: baseline; gap: 6px; font-weight: 650; font-size: 14px; }
+  .cl-col-n, .cl-col-sum { font-size: 12px; font-weight: 600; color: var(--text-soft); }
+  .cl-col-sum { margin-left: auto; }
+  .cl-col-note { font-size: 12px; margin-top: -4px; }
+  .cl-card { display: flex; flex-direction: column; gap: 3px; padding: 9px 10px; border: 1px solid var(--line-strong); border-left: 4px solid var(--pj); border-radius: 8px; background: var(--bg); cursor: grab; font-size: 13px; min-width: 0; }
+  .cl-card-name { background: none; border: none; padding: 0; text-align: left; color: var(--fg); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; overflow-wrap: anywhere; }
+  .cl-card-name:hover { text-decoration: underline; }
+  .cl-card-client { align-self: flex-start; font-size: 13px; text-align: left; overflow-wrap: anywhere; }
+  .cl-card-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--text-soft); }
+  .cl-card-val { color: var(--fg); font-weight: 600; }
+  .cl-card-why { font-size: 12.5px; color: var(--text-soft); overflow-wrap: anywhere; }
+  .cl .cl-card-stage { margin-top: 4px; padding: 3px 6px; font-size: 12.5px; min-height: 30px; }
+  .cl-col-won .cl-card, .cl-col-lost .cl-card { opacity: .85; }
+  @media (max-width: 720px) {
+    .cl-pipe { grid-template-columns: repeat(5, 80vw); scroll-snap-type: x mandatory; }
+    .cl-col { scroll-snap-align: start; }
+    .pj-deal-fields { grid-template-columns: 1fr; }
+  }
   /* ---- Celebrations ---- */
   .fx-layer { position: fixed; inset: 0; pointer-events: none; z-index: 290; }   /* under the Undo bar (300), over everything else */
   .cheer { position: fixed; left: 0; right: 0; margin: 0 auto; width: max-content; top: calc(14px + env(safe-area-inset-top)); z-index: 401; pointer-events: none;
@@ -721,7 +793,9 @@
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   /* ---- Budget tab ---- */
   #app.in-budget #addTaskTop, #app.in-budget #count, #app.in-budget #search, #app.in-budget #filterBtn, #app.in-budget #filterBar,
-  #app.in-budget #smartViews, #app.in-budget #quickBar, #app.in-budget #addTaskBtn, #app.in-budget #bulkBar { display: none !important; }
+  #app.in-budget #smartViews, #app.in-budget #quickBar, #app.in-budget #addTaskBtn, #app.in-budget #bulkBar,
+  #app.in-clients #addTaskTop, #app.in-clients #count, #app.in-clients #search, #app.in-clients #filterBtn, #app.in-clients #filterBar,
+  #app.in-clients #smartViews, #app.in-clients #quickBar, #app.in-clients #addTaskBtn, #app.in-clients #bulkBar { display: none !important; }
   .bg { max-width: 980px; margin: 0 auto; padding: 4px 4px 64px; display: flex; flex-direction: column; gap: 14px; }
   .bg-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .bg-head .pj-h { flex: 0 0 auto; margin-right: auto; }
@@ -1435,7 +1509,7 @@ const App = (function () {
   // The data format this version writes, named after the release that introduced it (major*10000 + minor*100 + patch).
   // Raise it to the release's number whenever saved boards gain fields or values that older versions wouldn't keep:
   // they then open such boards read-only instead of dropping what they don't know. (Recorded in tests/pinned.json.)
-  const WRITER = 14300;
+  const WRITER = 14400;
   const TAG_COLORS = ['#2f6fed','#30a46c','#f5a623','#e5484d','#8e4ec6','#0aa5b8','#d6409f','#a18072'];
   const PRIO = { 0:{label:'None',color:'transparent'}, 1:{label:'Low',color:'#0aa5b8'},
                  2:{label:'Medium',color:'#f5a623'}, 3:{label:'High',color:'#e5484d'} };
@@ -1476,7 +1550,7 @@ const App = (function () {
   let pomoRemaining = 0, pomoTimer = null;          // pomodoro timer state
   let reviewQueue = [], reviewIdx = 0, reviewStats = null;  // weekly review state
 
-  const filters = { search:'', status:'all', due:'all', sort:'manual', tags:new Set(), priorityMin:0, domain:null, rightNow:null, project:null };
+  const filters = { search:'', status:'all', due:'all', sort:'manual', tags:new Set(), priorityMin:0, domain:null, rightNow:null, project:null, client:null };
 
   /* ---- persistence ---- */
   function defaultData() {
@@ -1509,11 +1583,11 @@ const App = (function () {
   const MIME_RE = /^[\w.+-]{1,64}\/[\w.+-]{1,128}$/;
   const RECURS = ['none', 'daily', 'weekdays', 'weekly', 'monthly'];
   const SORTS = ['manual', 'due', 'priority', 'created', 'alpha'];
-  const VIEW_KEYS = ['list', 'kanban', 'projects', 'agenda', 'calendar', 'matrix', 'focus', 'plan', 'budget'];
+  const VIEW_KEYS = ['list', 'kanban', 'projects', 'clients', 'agenda', 'calendar', 'matrix', 'focus', 'plan', 'budget'];
   // Limits exist to keep hostile data from stalling the UI. They are far above real use, and the boxes you type in are
   // capped to match. Validation never quietly loses data: anything it has to cut or drop is counted in vLoss, and a note
   // that needed any cut opens read-only (see boardFromText), so saving can't write the shortened copy over it.
-  const LIMITS = { tasks: 1000000, columns: 1000, projects: 1000, logEntries: 5000, tags: 500, links: 1000, files: 500, templates: 10000, tplTasks: 100000, title: Infinity, notes: Infinity, name: 10000, tag: 10000, url: 8000, winsPerDay: 10000, depth: 64 };
+  const LIMITS = { tasks: 1000000, columns: 1000, projects: 1000, clients: 1000, contacts: 100, logEntries: 5000, tags: 500, links: 1000, files: 500, templates: 10000, tplTasks: 100000, title: Infinity, notes: Infinity, name: 10000, tag: 10000, url: 8000, winsPerDay: 10000, depth: 64 };
   const obj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
   const dict = () => Object.create(null);           // prototype-free maps for user-chosen keys
   const safeKey = (k) => typeof k === 'string' && !BAD_KEYS.has(k);
@@ -2259,24 +2333,43 @@ const App = (function () {
     if (!columns.length) defaultData().columns.forEach(c => columns.push(c));
     const mapCol = (v) => (typeof v === 'string' && colMap.has(v)) ? colMap.get(v) : (columns.some(c => c.id === v) ? v : null);
     // projects (re-key any malformed or duplicated id, and rewrite task references to match)
-    const projMap = new Map(); const projects = [];
-    vCap(vObjs(d.projects), LIMITS.projects).forEach(pr => {
-      const pid = okId(pr.id) && !projects.some(x => x.id === pr.id) ? pr.id : id();
-      if (typeof pr.id === 'string' && !projMap.has(pr.id)) projMap.set(pr.id, pid);
-      let ps = dateOrNull(pr.start), pe = dateOrNull(pr.end); if (ps && pe && pe < ps) { const sw = ps; ps = pe; pe = sw; }
-      // the project's log: dated entries (note, call, meeting, email) with optional links and files; ids re-keyed if missing
-      // or repeated; entries with no text, links or files dropped
-      const seenL = new Set();
-      const log = vCap(vObjs(pr.log), LIMITS.logEntries).map(x => {
+    // a log: dated entries (note, call, meeting, email) with optional links and files; ids re-keyed if missing or repeated;
+    // entries with no text, links or files dropped. Projects and clients each keep one.
+    const validateLog = (raw) => { const seenL = new Set();
+      return vCap(vObjs(raw), LIMITS.logEntries).map(x => {
         const lid = okId(x.id) && !seenL.has(x.id) ? x.id : id(); seenL.add(lid);
         const made = isoOrNull(x.createdAt);
         return { id: lid, kind: oneOf(x.kind, PJ_LOG_KEYS, 'note'), date: dateOrNull(x.date) || dateOrNull(String(made || '').slice(0, 10)) || todayStr(),
           text: str(x.text, 20000), createdAt: made, editedAt: isoOrNull(x.editedAt),
           links: cleanLinks(x.links), files: vCap(Array.isArray(x.files) ? x.files : [], LIMITS.files).map(validateFile).filter(Boolean) };
-      }).filter(x => x.text.trim() || x.links.length || x.files.length);
-      projects.push(Object.assign(extras(pr, ['id', 'name', 'color', 'status', 'start', 'end', 'notes', 'createdAt', 'log']), {
+      }).filter(x => x.text.trim() || x.links.length || x.files.length); };
+    // clients: who the work is for, their contacts, the next step, how often to check in, and their own log
+    const cliMap = new Map(); const clients = [];
+    vCap(vObjs(d.clients), LIMITS.clients).forEach(c => {
+      const cid = okId(c.id) && !clients.some(x => x.id === c.id) ? c.id : id();
+      if (typeof c.id === 'string' && !cliMap.has(c.id)) cliMap.set(c.id, cid);
+      const seenC = new Set();
+      const contacts = vCap(vObjs(c.contacts), LIMITS.contacts).map(p => {
+        const pid = okId(p.id) && !seenC.has(p.id) ? p.id : id(); seenC.add(pid);
+        return { id: pid, name: str(p.name, 200), role: str(p.role, 200), email: str(p.email, 320), phone: str(p.phone, 60), notes: str(p.notes, 2000) };
+      }).filter(p => (p.name + p.email + p.phone).trim());
+      clients.push(Object.assign(extras(c, CL_KEYS), {
+        id: cid, name: str(c.name, 200).trim() || 'Client', kind: oneOf(c.kind, CL_KINDS, 'org'), rel: oneOf(c.rel, CL_RELS, 'client'),
+        archived: bool(c.archived), source: str(c.source, 500), tags: strList(c.tags, 20, 60), notes: str(c.notes, 20000), contacts,
+        next: str(c.next, 500), nextDate: dateOrNull(c.nextDate), checkin: intIn(c.checkin, 0, 365, 0), createdAt: isoOrNull(c.createdAt), log: validateLog(c.log) }));
+    });
+    const mapCli = (v) => (typeof v === 'string' && cliMap.has(v)) ? cliMap.get(v) : null;
+    const projMap = new Map(); const projects = [];
+    vCap(vObjs(d.projects), LIMITS.projects).forEach(pr => {
+      const pid = okId(pr.id) && !projects.some(x => x.id === pr.id) ? pr.id : id();
+      if (typeof pr.id === 'string' && !projMap.has(pr.id)) projMap.set(pr.id, pid);
+      let ps = dateOrNull(pr.start), pe = dateOrNull(pr.end); if (ps && pe && pe < ps) { const sw = ps; ps = pe; pe = sw; }
+      projects.push(Object.assign(extras(pr, ['id', 'name', 'color', 'status', 'start', 'end', 'notes', 'createdAt', 'log', 'client', 'value', 'decide', 'lostReason', 'stageAt', 'wonAt', 'lostAt']), {
         id: pid, name: str(pr.name, 200).trim() || 'Project', color: hexOr(pr.color, '#2f6fed'),
-        status: oneOf(pr.status, PJ_STATUS_KEYS, 'active'), start: ps, end: pe, notes: str(pr.notes, 20000), createdAt: isoOrNull(pr.createdAt), log }));
+        status: oneOf(pr.status, PJ_STATUS_KEYS, 'active'), start: ps, end: pe, notes: str(pr.notes, 20000), createdAt: isoOrNull(pr.createdAt), log: validateLog(pr.log),
+        // a deal's client, estimated value (cents), expected decision date, and when it entered its stage, was won or lost
+        client: mapCli(pr.client), value: intIn(pr.value, 0, PJ_VALUE_MAX, 0), decide: dateOrNull(pr.decide), lostReason: str(pr.lostReason, 500),
+        stageAt: dateOrNull(pr.stageAt), wonAt: dateOrNull(pr.wonAt), lostAt: dateOrNull(pr.lostAt) }));
     });
     const mapProj = (v) => (typeof v === 'string' && projMap.has(v)) ? projMap.get(v) : null;
     // tasks (re-key malformed ids and rewrite every reference to them)
@@ -2291,7 +2384,7 @@ const App = (function () {
     const mapTask = (v) => (typeof v === 'string' && taskMap.has(v)) ? taskMap.get(v) : null;
     const tasks = dict();
     rawTasks.forEach(([nid, t]) => { tasks[nid] = validateTask(t, nid, mapTask, mapCol); tasks[nid].project = mapProj(t.project); });
-    { const logIds = new Set(); projects.forEach(pr => pr.log.forEach(x => logIds.add(x.id)));
+    { const logIds = new Set(); projects.forEach(pr => pr.log.forEach(x => logIds.add(x.id))); clients.forEach(c => c.log.forEach(x => logIds.add(x.id)));
       Object.values(tasks).forEach(t => { if (t.followUpOf && !logIds.has(t.followUpOf)) t.followUpOf = null; }); }
     // order
     const order = dict();
@@ -2358,8 +2451,8 @@ const App = (function () {
       };
       columns.forEach(c => { if (/^\s*important\s*$/i.test(c.name)) c.onComplete = 'delete'; });
     }
-    const out = Object.assign(extras(d, ['schema', 'writer', 'columns', 'tasks', 'order', 'tags', 'ui', 'templates', 'wins', 'settings', 'projects', 'budget']),
-      { schema: SCHEMA, writer: WRITER, columns, tasks, order, tags, ui, templates, wins, settings, projects });
+    const out = Object.assign(extras(d, ['schema', 'writer', 'columns', 'tasks', 'order', 'tags', 'ui', 'templates', 'wins', 'settings', 'projects', 'clients', 'budget']),
+      { schema: SCHEMA, writer: WRITER, columns, tasks, order, tags, ui, templates, wins, settings, projects, clients });
     const budget = validateBudget(d.budget); if (budget) out.budget = budget;   // only notes that use the Budget tab carry one
     return out;
   }
@@ -2454,7 +2547,11 @@ const App = (function () {
     if (!Array.isArray(data.projects)) data.projects = [];
     const pids = new Set(data.projects.map(x => x.id));
     Object.values(data.tasks).forEach(t => { if (t.project && !pids.has(t.project)) t.project = null; });
+    if (!Array.isArray(data.clients)) data.clients = [];
+    const cids = new Set(data.clients.map(x => x.id));
+    data.projects.forEach(pr => { if (pr.client && !cids.has(pr.client)) pr.client = null; });
     const lids = new Set(); data.projects.forEach(pr => (Array.isArray(pr.log) ? pr.log : []).forEach(x => lids.add(x.id)));
+    data.clients.forEach(c => (Array.isArray(c.log) ? c.log : []).forEach(x => lids.add(x.id)));
     Object.values(data.tasks).forEach(t => { if (t.followUpOf && !lids.has(t.followUpOf)) t.followUpOf = null; });
     // validate parent links: parent must exist, not self, not form a cycle, and not nest absurdly deep
     Object.values(data.tasks).forEach(t => {
@@ -2711,7 +2808,8 @@ const App = (function () {
      `project` field; subtasks belong to their parent's project. A task's status in a project is simply the Board list it
      sits in, so the project table and the Board are two views of the same tasks. Everything shown from a project or a
      task is set as text, never as HTML; colours are checked hex values. */
-  const PJ_STATUS = [ { k:'planning', l:'Planning' }, { k:'active', l:'Active' }, { k:'hold', l:'On hold' }, { k:'done', l:'Done' } ];
+  const PJ_STATUS = [ { k:'lead', l:'Lead' }, { k:'proposal', l:'Proposal sent' }, { k:'negotiating', l:'Negotiating' },
+                      { k:'planning', l:'Planning' }, { k:'active', l:'Active' }, { k:'hold', l:'On hold' }, { k:'done', l:'Done' }, { k:'lost', l:'Lost' } ];
   const PJ_STATUS_KEYS = PJ_STATUS.map(x => x.k);
   const PJ_COLOR_NAMES = ['Blue', 'Green', 'Orange', 'Red', 'Purple', 'Teal', 'Pink', 'Brown'];
   let pjOpen = null, pjShow = 'open';
@@ -2737,8 +2835,8 @@ const App = (function () {
     return { total, done, overdue, next, pct: total ? Math.round(done * 100 / total) : 0 };
   }
   const pjColor = (pr) => hexOr(pr && pr.color, '#2f6fed');
-  const pjStatusLabel = (k) => (PJ_STATUS.find(x => x.k === k) || PJ_STATUS[1]).l;
-  const pjLate = (pr) => !!(pr.end && pr.end < todayStr() && pr.status !== 'done');
+  const pjStatusLabel = (k) => (PJ_STATUS.find(x => x.k === k) || PJ_STATUS.find(x => x.k === 'active')).l;
+  const pjLate = (pr) => !!(pr.end && pr.end < todayStr() && !pjIsClosed(pr) && !pjIsSales(pr));
   function fmtShort(iso) {
     const d = new Date(iso + 'T00:00:00');
     return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '');
@@ -2759,7 +2857,7 @@ const App = (function () {
       const pre = list.filter(x => pjNorm(x.name).startsWith(q));
       return pre.length === 1 ? { id: pre[0].id } : (pre.length ? { id: null } : null);   // null: no match here, look further
     };
-    const r = pick(projects().filter(x => x.status !== 'done')) || pick(projects().filter(x => x.status === 'done'));
+    const r = pick(projects().filter(x => !pjIsClosed(x))) || pick(projects().filter(x => pjIsClosed(x)));
     return r ? r.id : null;
   }
   function openProject(pid) {
@@ -2808,12 +2906,17 @@ const App = (function () {
       wrap.appendChild(emptyState('🗂️', 'No projects yet', 'A project groups related tasks under its own dates, status and progress, such as “Bean’s birthday” or “Kitchen renovation”. Its tasks still live on your Board.', '+ New project', () => openProjectEditor(null)));
       return wrap;
     }
-    const list = all.filter(x => pjShow === 'all' || (pjShow === 'done' ? x.status === 'done' : x.status !== 'done'));
+    const list = all.filter(x => pjShow === 'all' || (pjShow === 'done' ? x.status === 'done' : !pjIsClosed(x) && !pjIsSales(x)));
+    const openDeals = all.filter(pjIsSales);
+    if (openDeals.length && pjShow !== 'all') {
+      const dl = el('p', 'pj-muted pj-deals-line'); dl.appendChild(document.createTextNode(bgPlural(openDeals.length, 'deal') + ' not yet won ' + (openDeals.length === 1 ? 'is' : 'are') + ' on the '));
+      const pl = el('button', 'pj-link', 'Pipeline'); pl.type = 'button'; pl.onclick = openPipeline; dl.appendChild(pl); dl.appendChild(document.createTextNode('.')); wrap.appendChild(dl);
+    }
     if (!list.length) {
       wrap.appendChild(emptyState('✨', pjShow === 'done' ? 'No finished projects' : 'No open projects', pjShow === 'done' ? 'Projects you mark Done appear here.' : 'Every project is done. Start a new one whenever you like.'));
       return wrap;
     }
-    const rank = { active: 0, planning: 1, hold: 2, done: 3 }, far = '9999-99-99';
+    const rank = { active: 0, planning: 1, negotiating: 2, proposal: 2, lead: 2, hold: 3, done: 4, lost: 5 }, far = '9999-99-99';
     list.sort((a, b) => (rank[a.status] - rank[b.status]) || (a.end || far).localeCompare(b.end || far) || a.name.localeCompare(b.name));
     const stats = new Map(list.map(x => [x.id, projectStats(x.id)]));
     const tl = pjTimeline(list, stats); if (tl) wrap.appendChild(tl);
@@ -2824,6 +2927,7 @@ const App = (function () {
       r.style.setProperty('--pj', pjColor(pr));
       const top = el('div', 'pj-row-top'); const nm = el('span', 'pj-name'); nm.textContent = pr.name; top.appendChild(nm); top.appendChild(pjStatusPill(pr.status)); r.appendChild(top);
       const meta = el('div', 'pj-row-meta');
+      const pc = clientById(pr.client); if (pc) { const cl = el('span', 'pj-client'); cl.textContent = 'For ' + pc.name; meta.appendChild(cl); }
       const dt = el('span', 'pj-dates' + (late ? ' late' : '')); dt.textContent = pjDates(pr) + (late ? ' · past end date' : ''); meta.appendChild(dt);
       const cnt = el('span', 'pj-count'); cnt.textContent = st.total ? st.done + ' of ' + st.total + ' done' : 'No tasks yet'; meta.appendChild(cnt);
       if (st.overdue) { const o = el('span', 'pj-over'); o.textContent = st.overdue + ' overdue'; meta.appendChild(o); }
@@ -2907,7 +3011,7 @@ const App = (function () {
     const h = el('h2', 'pj-h'); h.textContent = pr.name; t1.appendChild(h);
     const ss = el('select', 'pj-status-sel pj-st-' + oneOf(pr.status, PJ_STATUS_KEYS, 'active')); ss.setAttribute('aria-label', 'Project status');
     PJ_STATUS.forEach(x => { const o = el('option'); o.value = x.k; o.textContent = x.l; ss.appendChild(o); }); ss.value = pr.status;
-    ss.onchange = () => { pr.status = oneOf(ss.value, PJ_STATUS_KEYS, 'active'); persist(); render(); };
+    ss.onchange = () => { if (!pjApplyStatus(pr, ss.value)) return; persist(); render(); if (pr.status === 'lost') openLostReason(pr); };
     t1.appendChild(ss); head.appendChild(t1);
     const st = projectStats(pr.id), late = pjLate(pr);
     const sub = el('div', 'pj-row-meta');
@@ -2915,6 +3019,16 @@ const App = (function () {
     const cnt = el('span', 'pj-count'); cnt.textContent = st.total ? st.done + ' of ' + st.total + ' done (' + st.pct + '%)' : 'No tasks yet'; sub.appendChild(cnt);
     if (st.overdue) { const o = el('span', 'pj-over'); o.textContent = st.overdue + ' overdue'; sub.appendChild(o); }
     head.appendChild(sub);
+    const pcl = clientById(pr.client);
+    if (pcl || pjIsSales(pr) || pr.status === 'lost' || pr.value) {
+      const deal = el('div', 'pj-row-meta pj-deal');
+      if (pcl) { const cb = el('button', 'pj-link'); cb.type = 'button'; cb.textContent = 'Client: ' + pcl.name; cb.onclick = () => openClient(pcl.id); deal.appendChild(cb); }
+      if (pr.value) deal.appendChild(el('span', null, (pjIsSales(pr) ? 'Estimated value ' : 'Value ') + moneyWhole(pr.value)));
+      if (pjIsSales(pr) && pr.decide) deal.appendChild(el('span', pr.decide < todayStr() ? 'pj-over' : null, 'Decision expected ' + fmtShort(pr.decide)));
+      if (pr.wonAt && !pjIsSales(pr) && pr.status !== 'lost') deal.appendChild(el('span', null, 'Won ' + fmtShort(pr.wonAt)));
+      if (pr.status === 'lost') { const l = el('span'); l.textContent = 'Lost' + (pr.lostAt ? ' ' + fmtShort(pr.lostAt) : '') + (pr.lostReason ? ': ' + pr.lostReason : ''); deal.appendChild(l); }
+      head.appendChild(deal);
+    }
     if (st.total) head.appendChild(pjProgress(st));
     if (pr.notes && pr.notes.trim()) { const n = el('p', 'pj-notes'); n.textContent = pr.notes; head.appendChild(n); }
     const acts = el('div', 'pj-acts');
@@ -3030,9 +3144,14 @@ const App = (function () {
     const d = new Date(iso + 'T00:00:00');
     return d.toLocaleDateString(undefined, { weekday: 'short' }) + ', ' + fmtShort(iso);
   }
-  function renderProjectLog(pr) {
+  // pr is the project or client whose log this is. opts.entries can list entries kept elsewhere too (a client's page
+  // shows its projects' entries beside its own), each as { en, own }, so editing and deleting reach the right log.
+  function renderProjectLog(pr, opts) {
+    opts = opts || {};
+    const isClient = opts.kind === 'client', items = opts.entries || (pr.log || []).map(en => ({ en, own: pr }));
+    const ownIsProject = (own) => projects().includes(own);
     const box = el('div', 'pj-log');
-    const editing = pjLogEdit ? (pr.log || []).find(x => x.id === pjLogEdit) || null : null;
+    const editing = pjLogEdit ? (items.find(x => x.en.id === pjLogEdit) || {}).en || null : null;
     if (!pjLogDraft || pjLogDraft.pid !== pr.id || pjLogDraft.editId !== (editing ? editing.id : null))
       pjLogDraft = editing ? { pid: pr.id, editId: editing.id, kind: editing.kind, date: editing.date, text: editing.text,
                                links: (editing.links || []).map(l => ({ label: l.label, url: l.url })), files: (editing.files || []).slice(), busy: 0, linkOpen: false, msg: '' }
@@ -3107,7 +3226,7 @@ const App = (function () {
                      links: dft.links.slice(0, LIMITS.links), files: dft.files.slice(0, LIMITS.files) };
       if (editing) Object.assign(editing, vals, { editedAt: new Date().toISOString() });
       else {
-        if (pr.log.length >= LIMITS.logEntries) { toast('This project’s log is full (' + LIMITS.logEntries + ' entries).'); return; }
+        if (pr.log.length >= LIMITS.logEntries) { toast((isClient ? 'This client’s' : 'This project’s') + ' log is full (' + LIMITS.logEntries + ' entries).'); return; }
         pr.log.push(Object.assign({ id: id(), createdAt: new Date().toISOString(), editedAt: null }, vals));
       }
       pjLogEdit = null; pjLogDraft = null; persist(); render();
@@ -3124,21 +3243,22 @@ const App = (function () {
     tools.appendChild(lb); tools.appendChild(fb); acts.appendChild(tools);
     if (!isPhone()) acts.appendChild(el('span', 'pj-muted pj-log-tip', 'Ctrl/⌘+Enter to add'));
     comp.appendChild(acts); box.appendChild(comp);
-    const entries = (pr.log || []).slice().sort(pjLogOrder);
-    if (!entries.length) { box.appendChild(el('p', 'pj-muted pj-log-empty', 'No entries yet. Log calls, meetings, emails and decisions here, with any links or files, so the project’s history lives in one place.')); return box; }
+    const entries = items.slice().sort((a, b) => pjLogOrder(a.en, b.en));
+    if (!entries.length) { box.appendChild(el('p', 'pj-muted pj-log-empty', isClient ? 'No entries yet. Log calls, meetings and emails with this client here, even before there’s a project. Entries from their projects appear here too.' : 'No entries yet. Log calls, meetings, emails and decisions here, with any links or files, so the project’s history lives in one place.')); return box; }
     const list = el('div', 'pj-log-list'); list.setAttribute('role', 'list');
     const followUps = new Map();   // entry id -> its follow-up tasks (one pass over the tasks)
     Object.values(data.tasks).forEach(t => { if (t.followUpOf && !t.archived) { if (!followUps.has(t.followUpOf)) followUps.set(t.followUpOf, []); followUps.get(t.followUpOf).push(t); } });
-    entries.forEach(en => {
+    entries.forEach(({ en, own }) => {
       const it = el('article', 'pj-log-item' + (editing && editing.id === en.id ? ' is-editing' : '')); it.setAttribute('role', 'listitem');
       const meta = el('div', 'pj-log-meta');
       const kp = el('span', 'pj-log-kind k-' + oneOf(en.kind, PJ_LOG_KEYS, 'note')); kp.textContent = pjLogKind(en.kind); meta.appendChild(kp);
       const when = el('span', 'pj-log-when'); when.textContent = pjLogDate(en.date) + (en.editedAt ? ' · edited' : ''); meta.appendChild(when);
+      if (own !== pr) { const src = el('button', 'pj-link pj-log-src'); src.type = 'button'; src.textContent = own.name; src.title = 'Open project'; src.onclick = () => openProject(own.id); meta.appendChild(src); }
       const eb = el('button', 'pj-log-act', 'Edit'); eb.type = 'button'; eb.setAttribute('aria-label', 'Edit the ' + pjLogKind(en.kind).toLowerCase() + ' from ' + pjLogDate(en.date));
       eb.onclick = () => { pjLogEdit = en.id; pjLogDraft = null; render(); const t2 = document.querySelector('.pj-log-text'); if (t2) { t2.focus(); t2.scrollIntoView({ block: 'center' }); } };
       const db = el('button', 'pj-log-act pj-log-del', 'Delete'); db.type = 'button'; db.setAttribute('aria-label', 'Delete the ' + pjLogKind(en.kind).toLowerCase() + ' from ' + pjLogDate(en.date));
       db.onclick = () => {
-        pr.log = (pr.log || []).filter(x => x.id !== en.id);
+        own.log = (own.log || []).filter(x => x.id !== en.id);
         Object.values(data.tasks).forEach(t => { if (t.followUpOf === en.id) t.followUpOf = null; });
         if (pjFollow === en.id) pjFollow = null;
         if (pjLogEdit === en.id) { pjLogEdit = null; pjLogDraft = null; }
@@ -3179,13 +3299,13 @@ const App = (function () {
         const commit = () => {
           const raw = fi.value.trim(); if (!raw) { fi.focus(); return; }
           const pq = parseQuickAdd(raw), t = newTask(pq.title || raw, followUpColumnId());
-          t.project = pq.project || pr.id; t.followUpOf = en.id;
+          t.project = pq.project || (ownIsProject(own) ? own.id : null); t.followUpOf = en.id;
           // the entry's links come along (copies, so editing one leaves the other alone); unusable ones stay behind
           t.links = (en.links || []).filter(l => safeUrl(l.url)).slice(0, LIMITS.links).map(l => ({ label: l.label, url: l.url }));
           t.due = pq.due; t.dueTime = pq.dueTime; t.priority = pq.priority; t.tags = pq.tags; t.recur = pq.recur || 'none'; pq.tags.forEach(ensureTagColor);
           // the notes keep a full date (not "Yesterday"), since they stay with the task
           const full = new Date(en.date + 'T00:00:00').toLocaleDateString(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
-          t.notes = 'Follow-up from the project log (' + pjLogKind(en.kind) + ', ' + full + ')' + (en.text ? ':\n\n' + en.text.slice(0, 4000) : '');
+          t.notes = 'Follow-up from the ' + (ownIsProject(own) ? 'project' : 'client') + ' log (' + pjLogKind(en.kind) + ', ' + full + ')' + (en.text ? ':\n\n' + en.text.slice(0, 4000) : '');
           pjFollow = null; pjFollowDraft = ''; persist(); render();
           const ln = (data.columns.find(c => c.id === columnOf(t.id)) || {}).name || 'your list';
           toast('Follow-up added to ' + ln, 'Open', () => openModal(t.id));
@@ -3193,7 +3313,7 @@ const App = (function () {
         add.onclick = commit; fi.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } else if (e.key === 'Escape') { e.preventDefault(); pjFollow = null; render(); } };
         const frow = el('div', 'pj-log-follow-row'); frow.appendChild(fi); frow.appendChild(add); frow.appendChild(cancel); fbox.appendChild(frow);
         const carry = (en.links || []).some(l => safeUrl(l.url));
-        fbox.appendChild(el('div', 'pj-muted pj-log-follow-tip', 'Add “fri” or “tomorrow 3pm” for a due date, or “!high” for priority. It goes into this project' + (carry ? ', with this entry’s links.' : '.')));
+        fbox.appendChild(el('div', 'pj-muted pj-log-follow-tip', 'Add “fri” or “tomorrow 3pm” for a due date, or “!high” for priority. ' + (ownIsProject(own) ? 'It goes into this project' : 'It goes into your list') + (carry ? ', with this entry’s links.' : '.')));
         it.appendChild(fbox);
       }
       list.appendChild(it);
@@ -3236,24 +3356,35 @@ const App = (function () {
     if (t.done && colId !== doneCol) toggleDone(t);
     moveTask(t.id, colId); persist(); render();
   }
-  function openProjectEditor(pid) {
-    const pr = projectById(pid), isNew = !pr;
+  function openProjectEditor(pid, preset) {
+    const pr = projectById(pid), isNew = !pr; preset = preset || {};
+    const isDeal0 = isNew && PJ_SALES.includes(preset.status);
     const ov = el('div', 'overlay'); ov.style.display = 'flex'; ov.style.zIndex = '120';
-    const box = el('div', 'modal pj-editor'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', isNew ? 'New project' : 'Edit project');
+    const box = el('div', 'modal pj-editor'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', isNew ? (isDeal0 ? 'New deal' : 'New project') : 'Edit project');
     const shut = () => { ov.remove(); document.removeEventListener('keydown', onKey, true); };
     const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } };
-    const head = el('div', 'modal-head'); head.appendChild(el('strong', 'grow', isNew ? 'New project' : 'Edit project'));
+    const head = el('div', 'modal-head'); head.appendChild(el('strong', 'grow', isNew ? (isDeal0 ? 'New deal' : 'New project') : 'Edit project'));
     const x = el('button', 'iconbtn', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = shut; head.appendChild(x);
     const body = el('div', 'modal-body pj-form');
     const field = (label, ctl, parent) => { const f = el('label', 'pj-field'); f.appendChild(el('span', 'pj-flabel', label)); f.appendChild(ctl); (parent || body).appendChild(f); return ctl; };
-    const name = field('Name', el('input')); name.type = 'text'; name.maxLength = 200; name.value = pr ? pr.name : ''; name.placeholder = 'e.g. Bean’s birthday'; name.autocomplete = 'off';
+    const name = field('Name', el('input')); name.type = 'text'; name.maxLength = 200; name.value = pr ? pr.name : ''; name.placeholder = isDeal0 ? 'e.g. Strategic plan for Acme' : 'e.g. Bean’s birthday'; name.autocomplete = 'off';
     let color = pr ? pjColor(pr) : TAG_COLORS[projects().length % TAG_COLORS.length];
     const cf = el('div', 'pj-field'); cf.appendChild(el('span', 'pj-flabel', 'Colour'));
     const sw = el('div', 'pj-swatches'); sw.setAttribute('role', 'radiogroup'); sw.setAttribute('aria-label', 'Colour');
     const drawSw = () => { sw.innerHTML = ''; TAG_COLORS.forEach((c, i) => { const b = el('button', 'pj-sw' + (c === color ? ' on' : '')); b.type = 'button'; b.style.background = c;
       b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(c === color)); b.setAttribute('aria-label', PJ_COLOR_NAMES[i] || 'Colour'); b.onclick = () => { color = c; drawSw(); }; sw.appendChild(b); }); };
     drawSw(); cf.appendChild(sw); body.appendChild(cf);
-    const status = field('Status', el('select')); PJ_STATUS.forEach(s0 => { const o = el('option'); o.value = s0.k; o.textContent = s0.l; status.appendChild(o); }); status.value = pr ? pr.status : 'active';
+    const status = field('Status', el('select')); PJ_STATUS.forEach(s0 => { const o = el('option'); o.value = s0.k; o.textContent = s0.l; status.appendChild(o); }); status.value = pr ? pr.status : oneOf(preset.status, PJ_STATUS_KEYS, 'active');
+    const client = field('Client', el('select')); { const o0 = el('option'); o0.value = ''; o0.textContent = 'No client'; client.appendChild(o0); }
+    const cur = pr ? pr.client : (clientById(preset.client) ? preset.client : null);
+    clients().filter(c => !c.archived || c.id === cur).slice().sort((a, b) => a.name.localeCompare(b.name)).forEach(c => { const o = el('option'); o.value = c.id; o.textContent = c.name; client.appendChild(o); });
+    client.value = cur || '';
+    const dealRow = el('div', 'pj-frow pj-deal-fields'); body.appendChild(dealRow);
+    const value = field('Estimated value', el('input'), dealRow); value.type = 'text'; value.inputMode = 'decimal'; value.autocomplete = 'off'; value.maxLength = 20; value.placeholder = 'e.g. 12,000'; value.value = pr && pr.value ? String(pr.value / 100) : '';
+    const decide = field('Decision expected', el('input'), dealRow); decide.type = 'date'; decide.value = (pr && pr.decide) || '';
+    const lostWhy = field('Why it was lost', el('input')); lostWhy.type = 'text'; lostWhy.maxLength = 500; lostWhy.autocomplete = 'off'; lostWhy.value = pr ? pr.lostReason || '' : ''; lostWhy.placeholder = 'e.g. Went with a larger firm';
+    const syncDeal = () => { const s = status.value; dealRow.hidden = !(PJ_SALES.includes(s) || s === 'lost' || (pr && pr.value)); lostWhy.parentNode.hidden = s !== 'lost'; };
+    status.onchange = syncDeal; syncDeal();
     const row = el('div', 'pj-frow'); body.appendChild(row);
     const start = field('Start date', el('input'), row); start.type = 'date'; start.value = (pr && pr.start) || '';
     const end = field('End date', el('input'), row); end.type = 'date'; end.value = (pr && pr.end) || '';
@@ -3279,13 +3410,494 @@ const App = (function () {
       const nm = name.value.trim(); if (!nm) { msg.textContent = 'Give the project a name.'; name.focus(); return; }
       const s1 = dateOrNull(start.value), e1 = dateOrNull(end.value);
       if (s1 && e1 && e1 < s1) { msg.textContent = 'The end date is before the start date.'; end.focus(); return; }
-      const vals = { name: nm.slice(0, 200), color: hexOr(color, '#2f6fed'), status: oneOf(status.value, PJ_STATUS_KEYS, 'active'), start: s1, end: e1, notes: notes.value.slice(0, 20000) };
+      const vRaw = value.value.trim(), v = dealRow.hidden || !vRaw ? 0 : parseMoney(vRaw);
+      if (v === null || v < 0 || v > PJ_VALUE_MAX) { msg.textContent = 'Enter the value as an amount, for example 12000.'; value.focus(); return; }
+      const ns = oneOf(status.value, PJ_STATUS_KEYS, 'active');
+      const vals = { name: nm.slice(0, 200), color: hexOr(color, '#2f6fed'), start: s1, end: e1, notes: notes.value.slice(0, 20000),
+                     client: clientById(client.value) ? client.value : null, value: dealRow.hidden ? (pr ? pr.value : 0) : v, decide: dealRow.hidden ? (pr ? pr.decide : null) : dateOrNull(decide.value) };
       if (isNew) {
         if (projects().length >= LIMITS.projects) { msg.textContent = 'That’s the most projects a board can hold.'; return; }
         if (!Array.isArray(data.projects)) data.projects = [];
-        const np = Object.assign({ id: id(), createdAt: new Date().toISOString() }, vals); data.projects.push(np);
-        pjOpen = np.id; data.ui.view = 'projects';
-      } else Object.assign(pr, vals);
+        const today = todayStr();
+        const np = Object.assign({ id: id(), createdAt: new Date().toISOString(), status: ns, stageAt: today, wonAt: null, lostAt: ns === 'lost' ? today : null,
+                                   lostReason: ns === 'lost' ? lostWhy.value.trim().slice(0, 500) : '', log: [] }, vals);
+        data.projects.push(np);
+        if (preset.stay) toast((PJ_SALES.includes(ns) ? 'Deal' : 'Project') + ' added: ' + np.name, 'Open', () => openProject(np.id));
+        else { pjOpen = np.id; data.ui.view = 'projects'; }
+      } else { Object.assign(pr, vals); pjApplyStatus(pr, ns); if (pr.status === 'lost') pr.lostReason = lostWhy.value.trim().slice(0, 500); }
+      shut(); persist(); render();
+      if (isNew && !preset.stay) { const sf = $('#surface'); if (sf) sf.scrollTop = 0; }
+    };
+    name.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save.onclick(); } };
+    foot.appendChild(cancel); foot.appendChild(save);
+    box.appendChild(head); box.appendChild(body); box.appendChild(foot); ov.appendChild(box); document.body.appendChild(ov);
+    ov.addEventListener('mousedown', (e) => { if (e.target === ov) shut(); });
+    document.addEventListener('keydown', onKey, true);
+    name.focus();
+  }
+
+  /* ---- Clients and the pipeline ----
+     A client is who the work is for: their contacts, a next step, how often to check in, and their own log. Projects
+     point at a client by id, so one client can have many engagements over time. Before work starts, a project can sit
+     in a sales stage (Lead, Proposal sent, Negotiating); winning turns it into a Planning project, losing keeps it as
+     Lost with a reason. Money, time and invoices live in LLC Books, not here: a deal carries only an estimated value.
+     Everything shown is set as text; e-mail addresses become mailto links only through safeUrl. */
+  const CL_KINDS = ['org', 'person'], CL_RELS = ['client', 'partner'];
+  const CL_KEYS = ['id', 'name', 'kind', 'rel', 'archived', 'source', 'tags', 'notes', 'contacts', 'next', 'nextDate', 'checkin', 'createdAt', 'log'];
+  const PJ_SALES = ['lead', 'proposal', 'negotiating'];
+  const PJ_VALUE_MAX = 1e13;   // cents
+  const PJ_STAGES = [ { k:'lead', l:'Lead' }, { k:'proposal', l:'Proposal sent' }, { k:'negotiating', l:'Negotiating' }, { k:'won', l:'Won' }, { k:'lost', l:'Lost' } ];
+  const CL_STATUS = { active:'Active client', prospect:'Prospect', past:'Past client', partner:'Partner', archived:'Archived' };
+  const CL_CONTACT_KINDS = ['call', 'meeting', 'email'];
+  const CL_RECENT = 90;   // days a won or lost deal stays on the pipeline
+  const CL_STALL = 14;    // days a sent proposal can go without news before it needs attention
+  const CL_EMAIL_RE = /^[^\s@<>()",;:\\[\]]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+  let clMode = 'clients', clOpen = null, clShow = 'all', clEdit = null, clDrag = null;
+  function clients() { return (data && Array.isArray(data.clients)) ? data.clients : []; }
+  function clientById(cid) { return cid ? clients().find(c => c.id === cid) || null : null; }
+  const pjIsSales = (pr) => PJ_SALES.includes(pr.status);
+  const pjIsClosed = (pr) => pr.status === 'done' || pr.status === 'lost';
+  const clDays = (iso) => dnum(todayStr()) - dnum(iso);
+  function clIndex() {   // client id -> its projects, built once per drawing
+    const m = new Map(); projects().forEach(p => { if (p.client) { if (!m.has(p.client)) m.set(p.client, []); m.get(p.client).push(p); } }); return m;
+  }
+  function clientStatus(c, idx) {
+    if (c.archived) return 'archived';
+    if (c.rel === 'partner') return 'partner';
+    const ps = (idx || clIndex()).get(c.id) || [];
+    if (ps.some(p => ['planning', 'active', 'hold'].includes(p.status))) return 'active';
+    if (ps.some(pjIsSales)) return 'prospect';
+    if (ps.some(p => p.status === 'done' || p.wonAt)) return 'past';
+    return 'prospect';
+  }
+  function clStatusPill(st) { const x = el('span', 'pj-status cl-st-' + st); x.textContent = CL_STATUS[st] || st; return x; }
+  function clientEntries(c, idx) {   // the client's own log and its projects' logs, as { en, own }
+    const out = (c.log || []).map(en => ({ en, own: c }));
+    ((idx || clIndex()).get(c.id) || []).forEach(p => (p.log || []).forEach(en => out.push({ en, own: p })));
+    return out;
+  }
+  function clLastContact(c, idx) {
+    let best = null; clientEntries(c, idx).forEach(({ en }) => { if (CL_CONTACT_KINDS.includes(en.kind) && (!best || en.date > best.date)) best = en; }); return best;
+  }
+  function pjNewsSince(pr, iso) { const c = clientById(pr.client); return (pr.log || []).some(en => en.date > iso) || !!(c && (c.log || []).some(en => en.date > iso)); }
+  // A status change keeps the deal's dates straight: when it entered this stage, and when it was won or lost.
+  function pjApplyStatus(pr, ns) {
+    ns = oneOf(ns, PJ_STATUS_KEYS, 'active'); const was = pr.status, today = todayStr();
+    if (ns === was) return false;
+    pr.status = ns; pr.stageAt = today;
+    if (PJ_SALES.includes(ns)) { pr.wonAt = null; pr.lostAt = null; pr.lostReason = ''; }
+    else if (ns === 'lost') { pr.lostAt = today; pr.wonAt = null; }
+    else { pr.lostAt = null; pr.lostReason = ''; if (PJ_SALES.includes(was) || was === 'lost') pr.wonAt = today; }
+    return true;
+  }
+  const pjStageOf = (pr) => pjIsSales(pr) ? pr.status : pr.status === 'lost' ? 'lost' : 'won';
+  // What needs a look: next steps due, clients gone quiet, deals past their decision date, proposals with no news.
+  function clAttention(idx) {
+    const today = todayStr(), out = [];
+    const add = (lvl, who, pr, text, date) => out.push({ lvl, who, pr, text, date });
+    clients().forEach(c => {
+      if (c.archived) return;
+      const st = clientStatus(c, idx), ps = idx.get(c.id) || [];
+      if (c.nextDate && c.nextDate < today) add('warn', c, null, 'Next step was due ' + fmtShort(c.nextDate) + (c.next ? ': ' + c.next : ''), c.nextDate);
+      else if (c.nextDate === today) add('info', c, null, 'Next step is today' + (c.next ? ': ' + c.next : ''), today);
+      else if (!c.next && !c.nextDate && (st === 'active' || ps.some(pjIsSales))) add('info', c, null, 'No next step set', '9999-12-30');
+      if (c.checkin) {
+        const lc = clLastContact(c, idx), n = lc ? clDays(lc.date) : null;
+        if (n === null) add('info', c, null, 'No call, meeting or email logged yet (check in every ' + bgPlural(c.checkin, 'day') + ')', '9999-12-29');
+        else if (n > c.checkin) add('warn', c, null, 'No contact in ' + n + ' days (check in every ' + bgPlural(c.checkin, 'day') + ')', lc.date);
+      }
+    });
+    projects().forEach(pr => {
+      if (!pjIsSales(pr)) return;
+      const c = clientById(pr.client); if (c && c.archived) return;
+      if (pr.decide && pr.decide < today) add('warn', pr, pr, 'Decision was expected ' + fmtShort(pr.decide), pr.decide);
+      else if (pr.status === 'proposal' && pr.stageAt && clDays(pr.stageAt) >= CL_STALL && !pjNewsSince(pr, pr.stageAt))
+        add('info', pr, pr, 'Proposal sent ' + clDays(pr.stageAt) + ' days ago, no news since', pr.stageAt);
+    });
+    return out.sort((a, b) => (a.lvl === b.lvl ? 0 : a.lvl === 'warn' ? -1 : 1) || a.date.localeCompare(b.date));
+  }
+  function openClient(cid) {
+    clOpen = cid; clMode = 'clients'; clEdit = null;
+    if (data.ui.view !== 'clients') setView('clients'); else render();
+    const sf = $('#surface'); if (sf) sf.scrollTop = 0;
+  }
+  function openPipeline() { clOpen = null; clMode = 'pipeline'; if (data.ui.view !== 'clients') setView('clients'); else render(); }
+  function openClientOnBoard(cid) { filters.client = cid; filters.project = null; setView('kanban'); }
+  // Shown at the top of other views while they're filtered to a client.
+  function clFilterBar() {
+    const c = clientById(filters.client), bar = el('div', 'pj-fbar cl-fbar');
+    bar.appendChild(el('span', 'pj-chip-dot'));
+    const nm = el('span', 'pj-fbar-name'); nm.textContent = c.name; bar.appendChild(nm);
+    const op = el('button', 'ghost', isPhone() ? 'Open' : 'Open client'); op.type = 'button'; op.setAttribute('aria-label', 'Open client ' + c.name); op.onclick = () => openClient(c.id); bar.appendChild(op);
+    const all = el('button', 'ghost', isPhone() ? 'All ✕' : 'Show all ✕'); all.type = 'button'; all.setAttribute('aria-label', 'Show all tasks, not just this client’s'); all.onclick = () => { filters.client = null; render(); };
+    bar.appendChild(all);
+    return bar;
+  }
+  function renderClients() {
+    const c = clientById(clOpen);
+    if (!c) { clOpen = null; return renderClientsHome(); }
+    return renderClientPage(c);
+  }
+  function renderClientsHome() {
+    const wrap = el('div', 'pj cl');
+    const head = el('div', 'pj-head');
+    head.appendChild(el('h2', 'pj-h', clMode === 'pipeline' ? 'Pipeline' : 'Clients'));
+    const seg = el('div', 'seg pj-seg'); seg.setAttribute('role', 'tablist'); seg.setAttribute('aria-label', 'Clients or pipeline');
+    [['clients', 'Clients'], ['pipeline', 'Pipeline']].forEach(([k, l]) => {
+      const b = el('button', clMode === k ? 'active' : null, l); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(clMode === k));
+      b.onclick = () => { clMode = k; render(); }; seg.appendChild(b); });
+    head.appendChild(seg);
+    const nb = el('button', 'primary pj-new', clMode === 'pipeline' ? '+ New deal' : '+ New client'); nb.type = 'button';
+    nb.onclick = () => clMode === 'pipeline' ? openProjectEditor(null, { status: 'lead', stay: true }) : openClientEditor(null);
+    head.appendChild(nb); wrap.appendChild(head);
+    if (clMode === 'pipeline') { wrap.appendChild(renderPipeline()); return wrap; }
+    const all = clients();
+    if (!all.length) {
+      wrap.appendChild(emptyState('🤝', 'No clients yet', 'Keep each client’s contacts, history and next step in one place. Link their projects to see every engagement together, and track new work on the Pipeline.', '+ New client', () => openClientEditor(null)));
+      return wrap;
+    }
+    const idx = clIndex(), att = clAttention(idx);
+    if (att.length) wrap.appendChild(clAttentionBox(att));
+    const fseg = el('div', 'seg pj-seg cl-filter'); fseg.setAttribute('role', 'group'); fseg.setAttribute('aria-label', 'Show clients');
+    [['all', 'All'], ['prospect', 'Prospects'], ['active', 'Active'], ['past', 'Past'], ['partner', 'Partners'], ['archived', 'Archived']].forEach(([k, l]) => {
+      const b = el('button', clShow === k ? 'active' : null, l); b.type = 'button'; b.setAttribute('aria-pressed', String(clShow === k)); b.onclick = () => { clShow = k; render(); }; fseg.appendChild(b); });
+    wrap.appendChild(fseg);
+    const rank = { active: 0, prospect: 1, partner: 2, past: 3, archived: 4 };
+    const list = all.map(c => ({ c, st: clientStatus(c, idx) }))
+      .filter(x => clShow === 'all' ? x.st !== 'archived' : x.st === clShow)
+      .sort((a, b) => (rank[a.st] - rank[b.st]) || a.c.name.localeCompare(b.c.name));
+    if (!list.length) { wrap.appendChild(el('p', 'pj-muted', clShow === 'archived' ? 'No archived clients.' : 'No clients here.')); return wrap; }
+    const rows = el('div', 'pj-list');
+    const today = todayStr();
+    list.forEach(({ c, st }) => {
+      const r = el('div', 'pj-row cl-row cl-r-' + st); r.tabIndex = 0; r.setAttribute('role', 'button'); r.setAttribute('aria-label', 'Open client ' + c.name);
+      const top = el('div', 'pj-row-top'); const nm = el('span', 'pj-name'); nm.textContent = c.name; top.appendChild(nm); top.appendChild(clStatusPill(st)); r.appendChild(top);
+      const meta = el('div', 'pj-row-meta');
+      const ps = idx.get(c.id) || [], deals = ps.filter(pjIsSales), work = ps.filter(p => !pjIsSales(p) && p.status !== 'lost');
+      if (work.length) meta.appendChild(el('span', null, bgPlural(work.length, 'project')));
+      if (deals.length) { const dv = deals.reduce((s, p) => s + p.value, 0); meta.appendChild(el('span', null, bgPlural(deals.length, 'open deal') + (dv ? ' · ' + moneyWhole(dv) : ''))); }
+      const lc = clLastContact(c, idx);
+      meta.appendChild(el('span', 'pj-lastlog', lc ? 'Last contact ' + pjLogDate(lc.date).replace(/^[A-Z][a-z]{2}, /, '') + ' (' + pjLogKind(lc.kind).toLowerCase() + ')' : 'No contact logged'));
+      if (c.next || c.nextDate) {
+        const late = !!(c.nextDate && c.nextDate < today);
+        const n = el('span', 'cl-next-meta' + (late ? ' late' : '')); n.textContent = 'Next: ' + (c.next || 'step') + (c.nextDate ? ' · ' + fmtShort(c.nextDate) : ''); meta.appendChild(n);
+      }
+      r.appendChild(meta);
+      const go = () => openClient(c.id);
+      r.onclick = go; r.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+      rows.appendChild(r);
+    });
+    wrap.appendChild(rows);
+    return wrap;
+  }
+  function clAttentionBox(list) {
+    const box = el('section', 'cl-att'); box.setAttribute('aria-label', 'Needs attention');
+    box.appendChild(el('h3', 'cl-sec-h', 'Needs attention'));
+    list.slice(0, 25).forEach(a => {
+      const row = el('div', 'cl-att-row ' + a.lvl);
+      const t = el('span', 'cl-att-text');
+      const who = el('span', 'cl-att-name'); who.textContent = a.who ? a.who.name : 'Deal'; t.appendChild(who);
+      const why = el('span'); why.textContent = a.text; t.appendChild(why);
+      row.appendChild(t);
+      const b = el('button', 'ghost', 'Open'); b.type = 'button'; b.setAttribute('aria-label', 'Open ' + (a.who ? a.who.name : 'deal'));
+      b.onclick = () => a.pr ? openProject(a.pr.id) : openClient(a.who.id);
+      row.appendChild(b); box.appendChild(row);
+    });
+    if (list.length > 25) box.appendChild(el('p', 'pj-muted', 'And ' + (list.length - 25) + ' more.'));
+    return box;
+  }
+  function renderClientPage(c) {
+    const idx = clIndex(), st = clientStatus(c, idx), ps = idx.get(c.id) || [];
+    const wrap = el('div', 'pj pj-page cl cl-page');
+    const back = el('button', 'pj-back', '← All clients'); back.type = 'button';
+    back.onclick = () => { clOpen = null; clEdit = null; render(); const sf = $('#surface'); if (sf) sf.scrollTop = 0; };
+    wrap.appendChild(back);
+    const head = el('div', 'pj-page-head');
+    const t1 = el('div', 'pj-title-row');
+    const h = el('h2', 'pj-h'); h.textContent = c.name; t1.appendChild(h); t1.appendChild(clStatusPill(st));
+    head.appendChild(t1);
+    const sub = el('div', 'pj-row-meta');
+    sub.appendChild(el('span', null, (c.kind === 'person' ? 'Individual' : 'Organization') + (c.rel === 'partner' ? ' · partner' : '')));
+    if (c.source) { const s = el('span'); s.textContent = 'Found you through: ' + c.source; sub.appendChild(s); }
+    if (c.checkin) sub.appendChild(el('span', null, 'Check in every ' + bgPlural(c.checkin, 'day')));
+    const lc = clLastContact(c, idx); sub.appendChild(el('span', null, lc ? 'Last contact ' + pjLogDate(lc.date) + ' (' + pjLogKind(lc.kind).toLowerCase() + ')' : 'No contact logged yet'));
+    head.appendChild(sub);
+    if (c.tags.length) { const tg = el('div', 'cl-tags'); c.tags.forEach(x => { const s = el('span', 'cl-tag'); s.textContent = x; tg.appendChild(s); }); head.appendChild(tg); }
+    if (c.notes && c.notes.trim()) { const n = el('p', 'pj-notes'); n.textContent = c.notes; head.appendChild(n); }
+    const acts = el('div', 'pj-acts');
+    const eb = el('button', 'ghost', 'Edit client'); eb.type = 'button'; eb.onclick = () => openClientEditor(c.id); acts.appendChild(eb);
+    const hasTasks = Object.values(data.tasks).some(t => !t.archived && ps.some(p => p.id === projectOf(t)));
+    if (hasTasks) { const ob = el('button', 'ghost', 'Open tasks on Board'); ob.type = 'button'; ob.onclick = () => openClientOnBoard(c.id); acts.appendChild(ob); }
+    head.appendChild(acts);
+    wrap.appendChild(head);
+    wrap.appendChild(clNextBox(c));
+    wrap.appendChild(clContacts(c));
+    wrap.appendChild(clEngagements(c, ps));
+    const hist = el('section', 'cl-sec'); hist.appendChild(el('h3', 'cl-sec-h', 'History'));
+    hist.appendChild(renderProjectLog(c, { kind: 'client', entries: clientEntries(c, idx) }));
+    wrap.appendChild(hist);
+    return wrap;
+  }
+  function clNextBox(c) {
+    const box = el('section', 'cl-sec cl-next'); box.setAttribute('aria-label', 'Next step');
+    box.appendChild(el('h3', 'cl-sec-h', 'Next step'));
+    const row = el('div', 'cl-next-row');
+    const inp = el('input'); inp.type = 'text'; inp.maxLength = 500; inp.autocomplete = 'off'; inp.value = c.next || ''; inp.placeholder = 'e.g. Send the revised proposal';
+    inp.setAttribute('aria-label', 'Next step'); keepDraft(inp, 'clnext:' + c.id);
+    const dt = el('input'); dt.type = 'date'; dt.value = c.nextDate || ''; dt.setAttribute('aria-label', 'Date of the next step'); keepDraft(dt, 'clnextd:' + c.id);
+    const sv = el('button', 'primary', 'Save'); sv.type = 'button';
+    const save = () => { c.next = inp.value.trim().slice(0, 500); c.nextDate = dateOrNull(dt.value); drafts.delete('clnext:' + c.id); drafts.delete('clnextd:' + c.id); persist(); render(); toast('Next step saved'); };
+    sv.onclick = save; inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } };
+    row.appendChild(inp); row.appendChild(dt); row.appendChild(sv);
+    if (c.next || c.nextDate) {
+      const dn = el('button', 'ghost', 'Done'); dn.type = 'button'; dn.setAttribute('aria-label', 'Next step done: clear it');
+      dn.onclick = () => { c.next = ''; c.nextDate = null; drafts.delete('clnext:' + c.id); drafts.delete('clnextd:' + c.id); persist(); render();
+        const mark = undoStack[undoStack.length - 1]; toast('Next step cleared. Set the one after it when you know it.', 'Undo', () => { if (undoStack[undoStack.length - 1] === mark) undo(); }); };
+      row.appendChild(dn);
+    }
+    box.appendChild(row);
+    const today = todayStr();
+    if (c.nextDate && c.nextDate < today) box.appendChild(el('div', 'cl-next-state late', 'Overdue since ' + fmtShort(c.nextDate)));
+    else if (c.nextDate === today) box.appendChild(el('div', 'cl-next-state', 'Due today'));
+    return box;
+  }
+  function clContacts(c) {
+    const sec = el('section', 'cl-sec'); sec.appendChild(el('h3', 'cl-sec-h', 'Contacts'));
+    const list = el('div', 'cl-contacts');
+    const editing = clEdit && clEdit.cid === c.id ? clEdit : null;
+    c.contacts.forEach(p => list.appendChild(editing && editing.id === p.id ? clContactForm(c, p) : clContactCard(c, p)));
+    if (editing && editing.id === null) list.appendChild(clContactForm(c, null));
+    if (!c.contacts.length && !editing) sec.appendChild(el('p', 'pj-muted', 'No contacts yet.'));
+    sec.appendChild(list);
+    if (!editing) {
+      const add = el('button', 'ghost cl-add', '+ Add contact'); add.type = 'button';
+      add.onclick = () => { if (c.contacts.length >= LIMITS.contacts) { toast('That’s the most contacts one client can hold (' + LIMITS.contacts + ').'); return; }
+        clEdit = { cid: c.id, id: null, d: { name: '', role: '', email: '', phone: '', notes: '' } }; render(); const f = document.querySelector('.cl-form input'); if (f) f.focus(); };
+      sec.appendChild(add);
+    }
+    return sec;
+  }
+  function clContactCard(c, p) {
+    const card = el('div', 'cl-contact'); card.setAttribute('role', 'group'); card.setAttribute('aria-label', 'Contact ' + (p.name || p.email || p.phone));
+    const nm = el('div', 'cl-contact-name'); nm.textContent = p.name || p.email || p.phone; card.appendChild(nm);
+    if (p.role) { const r = el('div', 'pj-muted'); r.textContent = p.role; card.appendChild(r); }
+    const lines = el('div', 'cl-contact-lines');
+    if (p.email) { const at = p.email.lastIndexOf('@'), href = safeUrl(CL_EMAIL_RE.test(p.email) ? 'mailto:' + encodeURIComponent(p.email.slice(0, at)) + p.email.slice(at) : ''), a = el(href ? 'a' : 'span', 'cl-contact-email'); if (href) { a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = 'Write an email'; } a.textContent = p.email; lines.appendChild(a); }
+    if (p.phone) { const s = el('span', 'cl-contact-phone'); s.textContent = p.phone; lines.appendChild(s); }
+    if (lines.childNodes.length) card.appendChild(lines);
+    if (p.notes) { const n = el('div', 'cl-contact-notes'); n.textContent = p.notes; card.appendChild(n); }
+    const acts = el('div', 'cl-contact-acts');
+    const eb = el('button', 'pj-log-act', 'Edit'); eb.type = 'button'; eb.setAttribute('aria-label', 'Edit contact ' + (p.name || p.email || p.phone));
+    eb.onclick = () => { clEdit = { cid: c.id, id: p.id, d: { name: p.name, role: p.role, email: p.email, phone: p.phone, notes: p.notes } }; render(); const f = document.querySelector('.cl-form input'); if (f) f.focus(); };
+    const db = el('button', 'pj-log-act pj-log-del', 'Delete'); db.type = 'button'; db.setAttribute('aria-label', 'Delete contact ' + (p.name || p.email || p.phone));
+    db.onclick = () => { c.contacts = c.contacts.filter(x => x.id !== p.id); persist(); render();
+      const mark = undoStack[undoStack.length - 1]; toast('Contact deleted', 'Undo', () => { if (undoStack[undoStack.length - 1] === mark) undo(); }); };
+    acts.appendChild(eb); acts.appendChild(db); card.appendChild(acts);
+    return card;
+  }
+  function clContactForm(c, p) {
+    const d = clEdit.d, f = el('div', 'cl-form'); f.setAttribute('role', 'group'); f.setAttribute('aria-label', p ? 'Edit contact' : 'New contact');
+    const inp = (key, label, type, max, ph) => { const i = el('input'); i.type = type; i.maxLength = max; i.autocomplete = 'off'; i.value = d[key] || ''; i.placeholder = ph; i.setAttribute('aria-label', label);
+      i.oninput = () => { d[key] = i.value; }; f.appendChild(i); return i; };
+    const name = inp('name', 'Name', 'text', 200, 'Name');
+    inp('role', 'Role', 'text', 200, 'Role (e.g. Executive director)');
+    const email = inp('email', 'Email', 'email', 320, 'Email');
+    inp('phone', 'Phone', 'tel', 60, 'Phone');
+    const notes = el('textarea'); notes.rows = 2; notes.maxLength = 2000; notes.value = d.notes || ''; notes.placeholder = 'Notes (optional)'; notes.setAttribute('aria-label', 'Notes about this contact');
+    notes.oninput = () => { d.notes = notes.value; }; f.appendChild(notes);
+    const msg = el('div', 'pj-msg'); msg.setAttribute('role', 'alert'); f.appendChild(msg);
+    const acts = el('div', 'cl-contact-acts');
+    const sv = el('button', 'primary', p ? 'Save contact' : 'Add contact'); sv.type = 'button';
+    const cancel = el('button', 'ghost', 'Cancel'); cancel.type = 'button'; cancel.onclick = () => { clEdit = null; render(); };
+    sv.onclick = () => {
+      const v = { name: String(d.name || '').trim().slice(0, 200), role: String(d.role || '').trim().slice(0, 200), email: String(d.email || '').trim().slice(0, 320),
+                  phone: String(d.phone || '').trim().slice(0, 60), notes: String(d.notes || '').slice(0, 2000) };
+      if (!(v.name || v.email || v.phone)) { msg.textContent = 'Add a name, an email or a phone number.'; name.focus(); return; }
+      if (v.email && !CL_EMAIL_RE.test(v.email)) { msg.textContent = 'That email address doesn’t look right.'; email.focus(); return; }
+      if (p) Object.assign(p, v);
+      else { if (c.contacts.length >= LIMITS.contacts) { msg.textContent = 'That’s the most contacts one client can hold.'; return; } c.contacts.push(Object.assign({ id: id() }, v)); }
+      clEdit = null; persist(); render();
+    };
+    [f].forEach(x => x.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); cancel.onclick(); } else if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); sv.onclick(); } }));
+    acts.appendChild(sv); acts.appendChild(cancel); f.appendChild(acts);
+    return f;
+  }
+  function clEngagements(c, ps) {
+    const sec = el('section', 'cl-sec'); sec.appendChild(el('h3', 'cl-sec-h', 'Projects and deals'));
+    const order = { lead: 0, proposal: 1, negotiating: 2, active: 3, planning: 4, hold: 5, done: 6, lost: 7 };
+    const list = ps.slice().sort((a, b) => (order[a.status] - order[b.status]) || a.name.localeCompare(b.name));
+    if (!list.length) sec.appendChild(el('p', 'pj-muted', 'Nothing yet. Add a deal while you’re discussing work, or a project once it’s agreed.'));
+    else {
+      const rows = el('div', 'pj-list');
+      list.forEach(pr => {
+        const r = el('div', 'pj-row cl-eng'); r.tabIndex = 0; r.setAttribute('role', 'button'); r.setAttribute('aria-label', 'Open ' + pr.name); r.style.setProperty('--pj', pjColor(pr));
+        const top = el('div', 'pj-row-top'); const nm = el('span', 'pj-name'); nm.textContent = pr.name; top.appendChild(nm); top.appendChild(pjStatusPill(pr.status)); r.appendChild(top);
+        const meta = el('div', 'pj-row-meta');
+        if (pjIsSales(pr) || pr.status === 'lost' || pr.wonAt) {
+          if (pr.value) meta.appendChild(el('span', null, moneyWhole(pr.value)));
+          if (pjIsSales(pr) && pr.decide) meta.appendChild(el('span', pr.decide < todayStr() ? 'pj-over' : null, 'Decision ' + fmtShort(pr.decide)));
+          if (pr.wonAt && !pjIsSales(pr)) meta.appendChild(el('span', null, 'Won ' + fmtShort(pr.wonAt)));
+          if (pr.status === 'lost') { const l = el('span'); l.textContent = 'Lost' + (pr.lostAt ? ' ' + fmtShort(pr.lostAt) : '') + (pr.lostReason ? ': ' + pr.lostReason : ''); meta.appendChild(l); }
+        }
+        if (!pjIsSales(pr) && pr.status !== 'lost') { meta.appendChild(el('span', 'pj-dates', pjDates(pr))); const stt = projectStats(pr.id); meta.appendChild(el('span', 'pj-count', stt.total ? stt.done + ' of ' + stt.total + ' done' : 'No tasks yet')); }
+        r.appendChild(meta);
+        const go = () => openProject(pr.id);
+        r.onclick = go; r.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } };
+        rows.appendChild(r);
+      });
+      sec.appendChild(rows);
+    }
+    const acts = el('div', 'pj-acts');
+    const nd = el('button', 'ghost', '+ New deal'); nd.type = 'button'; nd.onclick = () => openProjectEditor(null, { status: 'lead', client: c.id, stay: true }); acts.appendChild(nd);
+    const np = el('button', 'ghost', '+ New project'); np.type = 'button'; np.onclick = () => openProjectEditor(null, { status: 'planning', client: c.id, stay: true }); acts.appendChild(np);
+    const free = projects().filter(p => !p.client);
+    if (free.length) {
+      const sel = el('select', 'cl-link-sel'); sel.setAttribute('aria-label', 'Link an existing project to ' + c.name);
+      const o0 = el('option'); o0.value = ''; o0.textContent = 'Link an existing project…'; sel.appendChild(o0);
+      free.slice().sort((a, b) => a.name.localeCompare(b.name)).forEach(p => { const o = el('option'); o.value = p.id; o.textContent = p.name + (pjIsClosed(p) ? ' (' + pjStatusLabel(p.status).toLowerCase() + ')' : ''); sel.appendChild(o); });
+      sel.onchange = () => { const p = projectById(sel.value); if (!p || p.client) return; p.client = c.id; persist(); render(); toast('Linked ' + p.name + ' to ' + c.name); };
+      acts.appendChild(sel);
+    }
+    sec.appendChild(acts);
+    return sec;
+  }
+  function renderPipeline() {
+    const box = el('div', 'cl-pipe-wrap');
+    const today = todayStr(), all = projects();
+    const deals = all.filter(pjIsSales);
+    const won = all.filter(p => p.wonAt && !pjIsSales(p) && p.status !== 'lost' && clDays(p.wonAt) <= CL_RECENT);
+    const lost = all.filter(p => p.status === 'lost' && (!p.lostAt || clDays(p.lostAt) <= CL_RECENT));
+    if (!deals.length && !won.length && !lost.length) {
+      box.appendChild(emptyState('📈', 'No deals yet', 'A deal is work you’re discussing but haven’t won yet. Add one with its estimated value and when you expect a decision, then move it along as it progresses. Won deals become projects.', '+ New deal', () => openProjectEditor(null, { status: 'lead', stay: true })));
+      return box;
+    }
+    const sum = (l) => l.reduce((s, p) => s + p.value, 0), mo = today.slice(0, 7), soon = deals.filter(p => p.decide && p.decide.slice(0, 7) === mo);
+    const line = el('p', 'cl-pipe-sum');
+    line.textContent = 'Open: ' + moneyWhole(sum(deals)) + ' across ' + bgPlural(deals.length, 'deal') + '.' +
+      (soon.length ? ' Expected to decide this month: ' + moneyWhole(sum(soon)) + ' (' + bgPlural(soon.length, 'deal') + ').' : '') +
+      ' Won in the last ' + CL_RECENT + ' days: ' + moneyWhole(sum(won)) + '.';
+    box.appendChild(line);
+    const board = el('div', 'cl-pipe');
+    const far = '9999-99-99';
+    PJ_STAGES.forEach(sg => {
+      const items = (sg.k === 'won' ? won : sg.k === 'lost' ? lost : deals.filter(p => p.status === sg.k)).slice()
+        .sort(sg.k === 'won' ? (a, b) => b.wonAt.localeCompare(a.wonAt) : sg.k === 'lost' ? (a, b) => String(b.lostAt || '').localeCompare(String(a.lostAt || ''))
+          : (a, b) => (a.decide || far).localeCompare(b.decide || far) || a.name.localeCompare(b.name));
+      const col = el('section', 'cl-col cl-col-' + sg.k); col.setAttribute('aria-label', sg.l + ', ' + bgPlural(items.length, 'deal'));
+      const hd = el('div', 'cl-col-head'); hd.appendChild(el('span', 'cl-col-name', sg.l)); hd.appendChild(el('span', 'cl-col-n', String(items.length)));
+      const tv = sum(items); if (tv) hd.appendChild(el('span', 'cl-col-sum', moneyWhole(tv)));
+      col.appendChild(hd);
+      if ((sg.k === 'won' || sg.k === 'lost') && items.length) col.appendChild(el('div', 'pj-muted cl-col-note', 'Last ' + CL_RECENT + ' days'));
+      items.forEach(pr => col.appendChild(clDealCard(pr, sg.k)));
+      col.ondragover = (e) => { if (clDrag) { e.preventDefault(); col.classList.add('over'); } };
+      col.ondragleave = () => col.classList.remove('over');
+      col.ondrop = (e) => { e.preventDefault(); col.classList.remove('over'); const pr = projectById(clDrag); clDrag = null; if (pr) clMoveDeal(pr, sg.k); };
+      board.appendChild(col);
+    });
+    box.appendChild(board);
+    box.appendChild(el('p', 'pj-muted cl-pipe-tip', isPhone() ? 'Change a deal’s stage with the list on its card.' : 'Drag a card to another column, or use the list on the card. Won deals become projects in Planning.'));
+    return box;
+  }
+  function clDealCard(pr, stage) {
+    const card = el('article', 'cl-card'); card.style.setProperty('--pj', pjColor(pr)); card.draggable = true;
+    card.ondragstart = (e) => { clDrag = pr.id; try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', pr.name); } catch (x) { /* some browsers refuse; the drop still works */ } };
+    card.ondragend = () => { clDrag = null; };
+    const nm = el('button', 'cl-card-name'); nm.type = 'button'; nm.textContent = pr.name; nm.title = 'Open'; nm.onclick = () => openProject(pr.id); card.appendChild(nm);
+    const c = clientById(pr.client);
+    if (c) { const cb = el('button', 'pj-link cl-card-client'); cb.type = 'button'; cb.textContent = c.name; cb.onclick = () => openClient(c.id); card.appendChild(cb); }
+    else card.appendChild(el('span', 'pj-muted', 'No client'));
+    const meta = el('div', 'cl-card-meta');
+    meta.appendChild(el('span', 'cl-card-val', pr.value ? moneyWhole(pr.value) : 'No value'));
+    if (stage === 'won' && pr.wonAt) meta.appendChild(el('span', null, 'Won ' + fmtShort(pr.wonAt)));
+    else if (stage === 'lost') { if (pr.lostAt) meta.appendChild(el('span', null, 'Lost ' + fmtShort(pr.lostAt))); }
+    else {
+      if (pr.decide) meta.appendChild(el('span', pr.decide < todayStr() ? 'pj-over' : null, 'Decision ' + fmtShort(pr.decide)));
+      if (pr.stageAt) { const n = clDays(pr.stageAt); meta.appendChild(el('span', 'pj-muted', n > 0 ? bgPlural(n, 'day') + ' at this stage' : 'Moved here today')); }
+    }
+    card.appendChild(meta);
+    if (stage === 'lost' && pr.lostReason) { const r = el('div', 'cl-card-why'); r.textContent = pr.lostReason; card.appendChild(r); }
+    const sel = el('select', 'cl-card-stage'); sel.setAttribute('aria-label', 'Stage of ' + pr.name);
+    PJ_STAGES.forEach(s0 => { const o = el('option'); o.value = s0.k; o.textContent = s0.l; sel.appendChild(o); }); sel.value = stage;
+    sel.onchange = () => clMoveDeal(pr, sel.value);
+    card.appendChild(sel);
+    return card;
+  }
+  function clMoveDeal(pr, stage) {
+    if (!PJ_STAGES.some(s0 => s0.k === stage) || stage === pjStageOf(pr)) { render(); return; }
+    pjApplyStatus(pr, stage === 'won' ? 'planning' : stage);
+    persist(); render();
+    if (stage === 'lost') openLostReason(pr);
+    else if (stage === 'won') toast(pr.name + ' is won: it’s now a project in Planning', 'Open', () => openProject(pr.id));
+  }
+  function openLostReason(pr) {
+    const ov = el('div', 'overlay'); ov.style.display = 'flex'; ov.style.zIndex = '120';
+    const box = el('div', 'modal cl-lost'); box.style.maxWidth = '420px'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Why was it lost?');
+    const body = el('div', 'modal-body pj-form');
+    const q = el('div'); q.textContent = 'Why was “' + pr.name + '” lost? (optional)'; body.appendChild(q);
+    const inp = el('input'); inp.type = 'text'; inp.maxLength = 500; inp.autocomplete = 'off'; inp.value = pr.lostReason || ''; inp.placeholder = 'e.g. Went with a larger firm; budget cut'; inp.setAttribute('aria-label', 'Reason');
+    body.appendChild(inp);
+    const foot = el('div', 'modal-foot'); foot.style.justifyContent = 'flex-end'; foot.style.gap = '8px';
+    const shut = () => ov.remove();
+    const skip = el('button', 'ghost', 'Skip'); skip.type = 'button'; skip.onclick = shut;
+    const sv = el('button', 'primary', 'Save'); sv.type = 'button';
+    sv.onclick = () => { if (pr.status === 'lost') { pr.lostReason = inp.value.trim().slice(0, 500); persist(); render(); } shut(); };
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); sv.onclick(); } else if (e.key === 'Escape') { e.preventDefault(); shut(); } };
+    foot.appendChild(skip); foot.appendChild(sv);
+    box.appendChild(body); box.appendChild(foot); ov.appendChild(box); document.body.appendChild(ov);
+    ov.addEventListener('mousedown', (e) => { if (e.target === ov) shut(); });
+    inp.focus();
+  }
+  function openClientEditor(cid) {
+    const c = clientById(cid), isNew = !c;
+    const ov = el('div', 'overlay'); ov.style.display = 'flex'; ov.style.zIndex = '120';
+    const box = el('div', 'modal pj-editor'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', isNew ? 'New client' : 'Edit client');
+    const shut = () => { ov.remove(); document.removeEventListener('keydown', onKey, true); };
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } };
+    const head = el('div', 'modal-head'); head.appendChild(el('strong', 'grow', isNew ? 'New client' : 'Edit client'));
+    const x = el('button', 'iconbtn', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = shut; head.appendChild(x);
+    const body = el('div', 'modal-body pj-form');
+    const field = (label, ctl, parent) => { const f = el('label', 'pj-field'); f.appendChild(el('span', 'pj-flabel', label)); f.appendChild(ctl); (parent || body).appendChild(f); return ctl; };
+    const name = field('Name (use the same name as in LLC Books)', el('input')); name.type = 'text'; name.maxLength = 200; name.autocomplete = 'off'; name.value = c ? c.name : ''; name.placeholder = 'e.g. Acme Community Fund';
+    const row = el('div', 'pj-frow'); body.appendChild(row);
+    const kind = field('Type', el('select'), row); [['org', 'Organization'], ['person', 'Individual']].forEach(([k, l]) => { const o = el('option'); o.value = k; o.textContent = l; kind.appendChild(o); }); kind.value = c ? c.kind : 'org';
+    const rel = field('Relationship', el('select'), row); [['client', 'Client or prospect'], ['partner', 'Partner (referrals, collaborators)']].forEach(([k, l]) => { const o = el('option'); o.value = k; o.textContent = l; rel.appendChild(o); }); rel.value = c ? c.rel : 'client';
+    const source = field('How they found you', el('input')); source.type = 'text'; source.maxLength = 500; source.autocomplete = 'off'; source.value = c ? c.source : ''; source.placeholder = 'e.g. Referred by Jane Lee';
+    const tags = field('Tags (separate with commas)', el('input')); tags.type = 'text'; tags.maxLength = 1300; tags.autocomplete = 'off'; tags.value = c ? c.tags.join(', ') : ''; tags.placeholder = 'e.g. nonprofit, housing';
+    const chk = field('Check in at least every … days (blank for no reminder)', el('input')); chk.type = 'number'; chk.min = '1'; chk.max = '365'; chk.step = '1'; chk.value = c && c.checkin ? String(c.checkin) : '';
+    const notes = field('Notes', el('textarea')); notes.rows = 3; notes.maxLength = 20000; notes.value = c ? c.notes : ''; notes.placeholder = 'Anything useful about them (optional). Log calls and meetings on the client’s page.';
+    let arch = null;
+    if (!isNew) { const al = el('label', 'pj-field cl-arch'); arch = el('input'); arch.type = 'checkbox'; arch.checked = c.archived; al.appendChild(arch); al.appendChild(el('span', null, 'Archived (hidden from the list and from Needs attention)')); body.appendChild(al); }
+    const msg = el('div', 'pj-msg'); msg.setAttribute('role', 'alert'); body.appendChild(msg);
+    const foot = el('div', 'modal-foot pj-foot');
+    if (!isNew) {
+      const del = el('button', 'ghost pj-del', 'Delete client'); del.type = 'button';
+      del.onclick = () => { const n = clientProjects(c.id).length;
+        shut();
+        uiConfirm('Delete the client “' + c.name + '”, with its contacts and its own log?' + (n ? ' Its ' + bgPlural(n, 'project') + ' stay, just without a client.' : ''), () => {
+          data.clients = clients().filter(q => q.id !== c.id);
+          const gone = new Set((c.log || []).map(e => e.id));
+          projects().forEach(p => { if (p.client === c.id) p.client = null; });
+          Object.values(data.tasks).forEach(t => { if (t.followUpOf && gone.has(t.followUpOf)) t.followUpOf = null; });
+          if (filters.client === c.id) filters.client = null;
+          clOpen = null; clEdit = null; persist(); render(); }); };
+      foot.appendChild(del);
+    }
+    foot.appendChild(el('span', 'grow'));
+    const cancel = el('button', 'ghost', 'Cancel'); cancel.type = 'button'; cancel.onclick = shut;
+    const save = el('button', 'primary', isNew ? 'Add client' : 'Save'); save.type = 'button';
+    save.onclick = () => {
+      const nm = name.value.trim().slice(0, 200); if (!nm) { msg.textContent = 'Give the client a name.'; name.focus(); return; }
+      if (clients().some(q => q !== c && q.name.trim().toLowerCase() === nm.toLowerCase())) { msg.textContent = 'Another client already has that name.'; name.focus(); return; }
+      const ck = chk.value.trim() === '' ? 0 : Number(chk.value);
+      if (!Number.isInteger(ck) || ck < 0 || ck > 365) { msg.textContent = 'Check-in days must be a whole number from 1 to 365, or blank.'; chk.focus(); return; }
+      const tl = []; tags.value.split(',').forEach(t0 => { const t = t0.trim().slice(0, 60); if (t && !tl.includes(t) && tl.length < 20) tl.push(t); });
+      const vals = { name: nm, kind: oneOf(kind.value, CL_KINDS, 'org'), rel: oneOf(rel.value, CL_RELS, 'client'), source: source.value.trim().slice(0, 500), tags: tl, checkin: ck, notes: notes.value.slice(0, 20000) };
+      if (isNew) {
+        if (clients().length >= LIMITS.clients) { msg.textContent = 'That’s the most clients a board can hold.'; return; }
+        if (!Array.isArray(data.clients)) data.clients = [];
+        const nc = Object.assign({ id: id(), archived: false, contacts: [], next: '', nextDate: null, createdAt: new Date().toISOString(), log: [] }, vals);
+        data.clients.push(nc); clOpen = nc.id; clMode = 'clients'; data.ui.view = 'clients';
+      } else { Object.assign(c, vals); c.archived = !!(arch && arch.checked); }
       shut(); persist(); render();
       if (isNew) { const sf = $('#surface'); if (sf) sf.scrollTop = 0; }
     };
@@ -3296,6 +3908,7 @@ const App = (function () {
     document.addEventListener('keydown', onKey, true);
     name.focus();
   }
+  function clientProjects(cid) { return projects().filter(p => p.client === cid); }
 
   /* ---- Celebrations ----
      Every completion: the tick pops and a short confetti burst comes from where you tapped. Milestones (the last task
@@ -3793,6 +4406,7 @@ const App = (function () {
     if (filters.tags.size) { if (!t.tags.some(tag => filters.tags.has(tag))) return false; }
     if (filters.domain) { if (t.domain !== filters.domain) return false; }
     if (filters.project) { if (projectOf(t) !== filters.project) return false; }
+    if (filters.client) { const tp = projectById(projectOf(t)); if (!tp || tp.client !== filters.client) return false; }
     if (filters.rightNow) {
       if (t.done) return false;
       const mins = filters.rightNow.mins;
@@ -4844,7 +5458,7 @@ const App = (function () {
 
   /* ---- view switcher, menus, customize (declutter UI) ---- */
   const VIEWS = [
-    { k:'list', label:'List', primary:true }, { k:'kanban', label:'Board', primary:true }, { k:'projects', label:'Projects', primary:true },
+    { k:'list', label:'List', primary:true }, { k:'kanban', label:'Board', primary:true }, { k:'projects', label:'Projects', primary:true }, { k:'clients', label:'Clients', primary:true },
     { k:'agenda', label:'Agenda', primary:true }, { k:'calendar', label:'Calendar' },
     { k:'matrix', label:'Matrix' }, { k:'focus', label:'Focus' }, { k:'plan', label:'Plan' }, { k:'budget', label:'Budget', primary:true }
   ];
@@ -4896,10 +5510,10 @@ const App = (function () {
      the open tasks (plus lists, tag colours and settings) so they can be pasted into a brand-new note, after which the old
      note, and its version history, can be deleted. Carried-over data is an allow-list: anything else stays behind. */
   const FRESH_HEADER = 'SN-TASKS-FRESH-START v1';
-  const FRESH_KEEP = ['schema', 'columns', 'tasks', 'order', 'tags', 'settings', 'ui', 'templates', 'projects', 'budget'];
+  const FRESH_KEEP = ['schema', 'columns', 'tasks', 'order', 'tags', 'settings', 'ui', 'templates', 'projects', 'clients', 'budget'];
   const hasBudgetData = () => !!(data.budget && (data.budget.txns.length || data.budget.accounts.length));
   // Empty means nothing a paste would replace: no tasks, projects, templates, wins, budget, and only the starting lists.
-  const isEmptyBoard = () => !Object.keys(data.tasks).length && !hasBudgetData() && !(data.projects || []).length && !(data.templates || []).length &&
+  const isEmptyBoard = () => !Object.keys(data.tasks).length && !hasBudgetData() && !(data.projects || []).length && !(data.clients || []).length && !(data.templates || []).length &&
     !Object.keys(data.wins || {}).length && data.columns.length === 3 && data.columns.every((c, i) => c.name === ['To Do', 'In Progress', 'Done'][i] && !c.color);
   function freshStartSnapshot() {
     const src = JSON.parse(JSON.stringify(data)), out = {};
@@ -4917,7 +5531,7 @@ const App = (function () {
     const tags = Object.create(null); Object.keys(src.tags || {}).forEach(g => { if (used.has(g)) tags[g] = src.tags[g]; }); out.tags = tags;
     // projects: open ones, plus any finished one an open task still points at; other finished projects stay behind
     const usedP = new Set(); Object.values(tasks).forEach(t => { if (t.project) usedP.add(t.project); });
-    out.projects = (Array.isArray(src.projects) ? src.projects : []).filter(pr => pr.status !== 'done' || usedP.has(pr.id));
+    out.projects = (Array.isArray(src.projects) ? src.projects : []).filter(pr => (pr.status !== 'done' && pr.status !== 'lost') || usedP.has(pr.id));
     return { text: FRESH_HEADER + '\n' + JSON.stringify(out), kept: keep.size, subs, lists: (src.columns || []).length,
       budgetTx: out.budget && Array.isArray(out.budget.txns) ? out.budget.txns.length : -1,
       done: all.filter(t => t.done && !t.archived).length, archived: all.filter(t => t.archived).length };
@@ -5126,7 +5740,7 @@ const App = (function () {
     $('#sortBy').value = filters.sort;
     // filter button: mark active when any filter differs from default
     const fActive = filters.status !== 'all' || filters.due !== 'all' || filters.sort !== 'manual' ||
-      filters.tags.size > 0 || !!data.ui.hideCompletedInList || !!filters.rightNow || !!filters.project;
+      filters.tags.size > 0 || !!data.ui.hideCompletedInList || !!filters.rightNow || !!filters.project || !!filters.client;
     const fb = $('#filterBtn'); if (fb) fb.classList.toggle('filterBtn-dot', fActive);
     const inView = data.ui.view === 'list' ? listMatch : matchesFilters;
     const visible = Object.values(data.tasks).filter(inView).length;
@@ -5142,10 +5756,13 @@ const App = (function () {
     const keep = lastRenderedView === data.ui.view ? captureScroll(surface) : null;
     surface.innerHTML = '';
     if (filters.project && !projectById(filters.project)) filters.project = null;
-    const app = document.getElementById('app'); if (app) app.classList.toggle('in-budget', data.ui.view === 'budget');   // hides the task-only controls
-    if (filters.project && data.ui.view !== 'projects' && data.ui.view !== 'budget') { surface.classList.add('has-pj-bar'); surface.appendChild(pjFilterBar()); }
+    if (filters.client && !clientById(filters.client)) filters.client = null;
+    const app = document.getElementById('app'); if (app) { app.classList.toggle('in-budget', data.ui.view === 'budget'); app.classList.toggle('in-clients', data.ui.view === 'clients'); }   // hides the task-only controls
+    if (filters.project && data.ui.view !== 'projects' && data.ui.view !== 'budget' && data.ui.view !== 'clients') { surface.classList.add('has-pj-bar'); surface.appendChild(pjFilterBar()); }
+    else if (filters.client && data.ui.view !== 'projects' && data.ui.view !== 'budget' && data.ui.view !== 'clients') { surface.classList.add('has-pj-bar'); surface.appendChild(clFilterBar()); }
     if (data.ui.view === 'kanban') { surface.classList.add('has-board-nav'); surface.appendChild(boardNav()); const kb = renderKanban(); surface.appendChild(kb); kb.addEventListener('scroll', onBoardScroll, { passive: true }); }
     else if (data.ui.view === 'projects') surface.appendChild(renderProjects());
+    else if (data.ui.view === 'clients') surface.appendChild(renderClients());
     else if (data.ui.view === 'agenda') surface.appendChild(renderAgenda());
     else if (data.ui.view === 'matrix') surface.appendChild(renderMatrix());
     else if (data.ui.view === 'calendar') surface.appendChild(renderCalendar());
@@ -5270,11 +5887,11 @@ const App = (function () {
       [['Today', today], ['Tomorrow', addDays(today, 1)], ['Next week', addDays(today, 7)]].forEach(([l, v]) => chips.appendChild(chip(l, st.when === v, () => { st.when = st.when === v ? null : v; draw(); inp.focus(); })));
       chips.appendChild(chip('! High priority', st.high, () => { st.high = !st.high; draw(); inp.focus(); })); };
     draw(); sh.appendChild(chips);
-    const openPj = projects().filter(x => x.status !== 'done'); let psel = null;
+    const openPj = projects().filter(x => !pjIsClosed(x)); let psel = null;
     if (openPj.length) {
       psel = el('select', 'qa-list'); psel.id = 'qaProject'; psel.setAttribute('aria-label', 'Project');
       const ctx = contextProject(), o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'No project'; psel.appendChild(o0);
-      projects().filter(x => x.status !== 'done' || x.id === ctx).forEach(x => { const o = document.createElement('option'); o.value = x.id; o.textContent = x.name; psel.appendChild(o); });
+      projects().filter(x => !pjIsClosed(x) || x.id === ctx).forEach(x => { const o = document.createElement('option'); o.value = x.id; o.textContent = x.name; psel.appendChild(o); });
       psel.value = ctx || '';
       inp.addEventListener('input', () => { const pq = parseQuickAdd(inp.value); if (pq.project && [...psel.options].some(o => o.value === pq.project)) psel.value = pq.project; });
     }
@@ -6103,7 +6720,7 @@ const App = (function () {
     { const ps = $('#m_project'); ps.innerHTML = '';
       const inh = (!t.project && t.parentId && data.tasks[t.parentId]) ? projectById(projectOf(data.tasks[t.parentId])) : null;
       const o0 = document.createElement('option'); o0.value = ''; o0.textContent = inh ? '— same as parent (' + inh.name + ') —' : '— none —'; ps.appendChild(o0);
-      projects().filter(x => x.status !== 'done' || x.id === t.project).forEach(x => { const o = document.createElement('option'); o.value = x.id; o.textContent = x.name + (x.status === 'done' ? ' (done)' : ''); ps.appendChild(o); });
+      projects().filter(x => !pjIsClosed(x) || x.id === t.project).forEach(x => { const o = document.createElement('option'); o.value = x.id; o.textContent = x.name + (pjIsClosed(x) ? ' (' + pjStatusLabel(x.status).toLowerCase() + ')' : ''); ps.appendChild(o); });
       ps.value = projectById(t.project) ? t.project : '';
       $('#m_projectField').hidden = !projects().length; }
     $('#m_impact').value = String(t.impact || 0);
